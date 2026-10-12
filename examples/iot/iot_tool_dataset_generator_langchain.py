@@ -45,14 +45,18 @@ from pydantic import BaseModel, Field
 
 # LangChain imports — keep inside try for graceful import error messaging
 try:
-    from langchain_core.output_parsers import JsonOutputParser, PydanticOutputParser, StrOutputParser
+    from langchain_core.output_parsers import (
+        JsonOutputParser,
+        PydanticOutputParser,
+        StrOutputParser,
+    )
     from langchain_core.prompts import (
         ChatPromptTemplate,
         FewShotChatMessagePromptTemplate,
         PromptTemplate,
     )
     from langchain_core.runnables import RunnableLambda, RunnableSequence
-    from langchain_core.tools import BaseTool, StructuredTool, tool
+    from langchain_core.tools import BaseTool, tool
 except ImportError as e:  # pragma: no cover
     raise ImportError(
         "langchain-core is required. Install with: pip install langchain-core langchain"
@@ -63,6 +67,7 @@ except ImportError as e:  # pragma: no cover
 # 1. Strict output schema — Fix Output Shape (PromtEngineering.md §11)
 #    Used with PydanticOutputParser or llm.with_structured_output()
 # ---------------------------------------------------------------------------
+
 
 class ToolCall(BaseModel):
     """Single grounded tool invocation."""
@@ -87,9 +92,13 @@ class GroundTruth(BaseModel):
         default=None,
         description="Single tool name, list for multi_tool in execution order, or null for no_tool",
     )
-    tool_calls: List[ToolCall] = Field(description="Normalized calls (len 1 for single, >1 for multi)")
+    tool_calls: List[ToolCall] = Field(
+        description="Normalized calls (len 1 for single, >1 for multi)"
+    )
     reasoning: str = Field(
-        min_length=10, max_length=500, description="1-3 sentences citing evidence_span vs alternatives"
+        min_length=10,
+        max_length=500,
+        description="1-3 sentences citing evidence_span vs alternatives",
     )
     alternative_tools_considered: List[str] = Field(
         default_factory=list, description="Close tools that were rejected"
@@ -99,7 +108,9 @@ class GroundTruth(BaseModel):
 
 class DatasetSample(BaseModel):
     id: str = Field(pattern=r"^iot_\d{3,}$", description="iot_001, sorted ascending")
-    user_utterance: str = Field(min_length=5, max_length=400, description="Natural request in {{language}}")
+    user_utterance: str = Field(
+        min_length=5, max_length=400, description="Natural request in {{language}}"
+    )
     category: Literal[
         "single_tool", "multi_tool", "no_tool", "ambiguous", "parameter_inference", "adversarial"
     ]
@@ -339,6 +350,7 @@ FEW_SHOT_EXAMPLES: List[Dict[str, str]] = [
 # 4. Helpers — LangChain-native utilities
 # ---------------------------------------------------------------------------
 
+
 def tools_to_catalog(
     tools: List[BaseTool],
     *,
@@ -399,6 +411,7 @@ def _output_schema_for_parser(parser_name: str = "json_array") -> str:
 # 5. Prompt builders — LCEL ChatPromptTemplate
 # ---------------------------------------------------------------------------
 
+
 def build_prompt(
     *,
     with_few_shot: bool = True,
@@ -422,9 +435,7 @@ def build_prompt(
         Inferenced automatically — do not overwrite `input_variables` manually.
     """
     # Prepare format instructions placeholder — for Pydantic mode we fill it later via partial()
-    example_prompt = ChatPromptTemplate.from_messages(
-        [("human", "{input}"), ("ai", "{output}")]
-    )
+    example_prompt = ChatPromptTemplate.from_messages([("human", "{input}"), ("ai", "{output}")])
 
     few_shot: Optional[FewShotChatMessagePromptTemplate] = None
     if with_few_shot:
@@ -480,7 +491,7 @@ def build_prompt_inlined(
         return s.replace("{", "{{").replace("}", "}}")
 
     inlined_examples = "\n\n".join(
-        f"<example_{i+1}>\nInput: {ex['input']}\nOutput:\n{_escape_for_fstring(ex['output'])}\n</example_{i+1}>"
+        f"<example_{i + 1}>\nInput: {ex['input']}\nOutput:\n{_escape_for_fstring(ex['output'])}\n</example_{i + 1}>"
         for i, ex in enumerate(FEW_SHOT_EXAMPLES)
     )
 
@@ -524,6 +535,7 @@ def build_prompt_with_pydantic_parser() -> tuple[ChatPromptTemplate, PydanticOut
 # ---------------------------------------------------------------------------
 # 6. Chain builders — RunnableSequence (LCEL)
 # ---------------------------------------------------------------------------
+
 
 def build_chain(
     llm,
@@ -577,6 +589,7 @@ def build_chain(
     prompt = build_prompt(with_few_shot=with_few_shot)
     # JSON parser without pydantic_object parses raw JSON array
     json_parser = JsonOutputParser()
+
     # Post-process: wrap raw list into IoTDataset for uniform downstream handling
     def _wrap_json(obj: Any) -> IoTDataset:
         if isinstance(obj, dict) and "samples" in obj:
@@ -601,6 +614,7 @@ def build_chain_simple(llm) -> RunnableSequence:
 # 7. Example LangChain tools — convert to catalog for the prompt
 #    Annotate with @tool so they are real BaseTool objects (StructuredTool)
 # ---------------------------------------------------------------------------
+
 
 @tool("set_temperature", parse_docstring=True)
 def set_temperature(device_id: str, temperature: float, unit: str = "celsius") -> str:
@@ -718,6 +732,7 @@ EXAMPLE_TOOL_CATALOG: List[Dict[str, Any]] = json.loads(tools_to_catalog(EXAMPLE
 # or use ChatPromptTemplate variant (recommended for chat models).
 SIMPLE_TEMPLATE_STR: str = SYSTEM_TEMPLATE + "\n\n" + HUMAN_TEMPLATE
 
+
 def get_simple_prompt_template() -> PromptTemplate:
     """Create a String PromptTemplate on demand (completion models).
 
@@ -750,12 +765,20 @@ def get_simple_prompt_template() -> PromptTemplate:
 if __name__ == "__main__":  # pragma: no cover
     import argparse
 
-    parser = argparse.ArgumentParser(description="Demo: format IoT dataset prompt (LangChain-native)")
+    parser = argparse.ArgumentParser(
+        description="Demo: format IoT dataset prompt (LangChain-native)"
+    )
     parser.add_argument("--num_samples", type=int, default=5)
     parser.add_argument("--domain", type=str, default="smart_home")
     parser.add_argument("--language", type=str, default="en")
-    parser.add_argument("--no_few_shot", action="store_true", help="Disable FewShotChatMessagePromptTemplate")
-    parser.add_argument("--mode", choices=["prompt_only", "fake_llm_json", "fake_llm_structured"], default="prompt_only")
+    parser.add_argument(
+        "--no_few_shot", action="store_true", help="Disable FewShotChatMessagePromptTemplate"
+    )
+    parser.add_argument(
+        "--mode",
+        choices=["prompt_only", "fake_llm_json", "fake_llm_structured"],
+        default="prompt_only",
+    )
     args = parser.parse_args()
 
     # 1) Show prompt formatting (always works)
@@ -782,14 +805,18 @@ if __name__ == "__main__":  # pragma: no cover
     for i, ex in enumerate(FEW_SHOT_EXAMPLES, 1):
         obj = json.loads(ex["output"])
         DatasetSample.model_validate(obj)
-        print(f"  Example {i} OK: id={obj['id']} cat={obj['category']} tool={obj['ground_truth']['tool']}")
+        print(
+            f"  Example {i} OK: id={obj['id']} cat={obj['category']} tool={obj['ground_truth']['tool']}"
+        )
 
     # 3) Fake LLM chain demo (no API key needed)
     if args.mode != "prompt_only":
         try:
             from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
-            fake_payload = json.dumps([json.loads(e["output"]) for e in FEW_SHOT_EXAMPLES[: args.num_samples]])
+            fake_payload = json.dumps(
+                [json.loads(e["output"]) for e in FEW_SHOT_EXAMPLES[: args.num_samples]]
+            )
             # For structured mode, FakeListChatModel can return a JSON string that the structured wrapper will parse;
             # we fake by returning the first example's JSON
             fake_llm = FakeListChatModel(responses=[fake_payload])
@@ -802,7 +829,9 @@ if __name__ == "__main__":  # pragma: no cover
                         "domain_context": "Fake run",
                         "num_samples": min(args.num_samples, 3),
                         "domain": args.domain,
-                        "difficulty_distribution": json.dumps({"easy": 0.5, "medium": 0.3, "hard": 0.2}),
+                        "difficulty_distribution": json.dumps(
+                            {"easy": 0.5, "medium": 0.3, "hard": 0.2}
+                        ),
                         "categories_required": "single_tool",
                         "language": args.language,
                         "utterance_style": "mixed",
@@ -815,7 +844,13 @@ if __name__ == "__main__":  # pragma: no cover
                 # For structured, we need a model that supports with_structured_output — FakeListChatModel does not.
                 # Demonstrate the builder error path and fallback to pydantic mode instead.
                 print("\n=== Fake structured mode: falling back to pydantic parser ===")
-                fake_llm2 = FakeListChatModel(responses=[json.dumps({"samples": [json.loads(e["output"]) for e in FEW_SHOT_EXAMPLES]})])
+                fake_llm2 = FakeListChatModel(
+                    responses=[
+                        json.dumps(
+                            {"samples": [json.loads(e["output"]) for e in FEW_SHOT_EXAMPLES]}
+                        )
+                    ]
+                )
                 chain2 = build_chain(fake_llm2, mode="pydantic", with_few_shot=not args.no_few_shot)
                 result2 = chain2.invoke(
                     {
@@ -823,7 +858,9 @@ if __name__ == "__main__":  # pragma: no cover
                         "domain_context": "Fake run",
                         "num_samples": 2,
                         "domain": args.domain,
-                        "difficulty_distribution": json.dumps({"easy": 0.5, "medium": 0.3, "hard": 0.2}),
+                        "difficulty_distribution": json.dumps(
+                            {"easy": 0.5, "medium": 0.3, "hard": 0.2}
+                        ),
                         "categories_required": "single_tool",
                         "language": args.language,
                         "utterance_style": "mixed",
@@ -851,4 +888,6 @@ if __name__ == "__main__":  # pragma: no cover
     except Exception as e:
         print(f"  dumps failed: {e}")
 
-    print("\nDone. Next: wire `build_chain(init_chat_model('openai:gpt-4o-mini'))` to your data pipeline.")
+    print(
+        "\nDone. Next: wire `build_chain(init_chat_model('openai:gpt-4o-mini'))` to your data pipeline."
+    )

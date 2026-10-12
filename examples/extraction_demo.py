@@ -2,9 +2,10 @@
 
 import json
 from typing import List, Optional
-from pydantic import BaseModel, Field
 
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from pydantic import BaseModel, Field
+
 from promptsight import create_extraction_prompt
 
 
@@ -52,15 +53,17 @@ def main():
     print(messages[0].content[:600] + "...\n")
 
     # 4. Run through chain (simulated via FakeListChatModel for zero-cost demo)
-    fake_output = json.dumps({
-        "store_name": "Trader Joe's",
-        "transaction_date": "2026-10-02",
-        "total_usd": 8.29,
-        "items": [
-            {"name": "Organic Honeycrisp Apples", "quantity": 2, "price_usd": 2.50},
-            {"name": "Almond Milk", "quantity": 1, "price_usd": 3.29},
-        ],
-    })
+    fake_output = json.dumps(
+        {
+            "store_name": "Trader Joe's",
+            "transaction_date": "2026-10-02",
+            "total_usd": 8.29,
+            "items": [
+                {"name": "Organic Honeycrisp Apples", "quantity": 2, "price_usd": 2.50},
+                {"name": "Almond Milk", "quantity": 1, "price_usd": 3.29},
+            ],
+        }
+    )
     llm = FakeListChatModel(responses=[fake_output])
 
     chain = builder.to_chain(llm, mode="json")

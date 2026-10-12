@@ -56,6 +56,7 @@ from promptsight.presets import (
 )
 from promptsight.renderers import MarkdownSectionRenderer, PromptRenderer
 from promptsight.sections import ContextBlock, Example, PromptSections
+from promptsight.spec import ContextBlockSpec, ExampleSpec, PromptSpec
 
 __version__ = "0.1.0"
 
@@ -67,6 +68,10 @@ __all__ = [
     "Example",
     "ExampleSelector",
     "StaticExampleSelector",
+    # Prompt-as-Code Specifications (Phase 2)
+    "PromptSpec",
+    "ContextBlockSpec",
+    "ExampleSpec",
     # Renderers (SRP & DIP)
     "PromptRenderer",
     "MarkdownSectionRenderer",

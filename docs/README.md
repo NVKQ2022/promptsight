@@ -12,7 +12,10 @@ docs/
 │   └── overview.md           # System architecture, protocol layers, and SOLID compliance
 ├── core/                     # Core API and prompt data model
 │   ├── builder.md            # Fluent PromptBuilder API reference
-│   └── sections.md           # PromptSections AST and prompt structure standard
+│   ├── sections.md           # PromptSections AST and prompt structure standard
+│   └── spec.md               # Prompt-as-Code YAML/JSON specifications
+├── compilers/                # Multi-provider export engine
+│   └── multi-provider.md     # OpenAI, Anthropic prompt caching, and raw string export
 ├── middleware/               # Middleware pipeline and Quality Gate
 │   └── overview.md           # Segregated protocols, AntiPatternValidator, and Grounding
 ├── renderers/                # Prompt compilation and token optimization
@@ -38,6 +41,8 @@ docs/
 |---|---|---|
 | **Architecture** | [`architecture/overview.md`](architecture/overview.md) | How SOLID principles are implemented across PromptSight |
 | **Builder Guide** | [`core/builder.md`](core/builder.md) | Step-by-step guide to constructing prompts with `PromptBuilder` |
+| **Prompt-as-Code** | [`core/spec.md`](core/spec.md) | Declarative YAML/JSON prompt specifications and GitOps |
+| **Multi-Provider** | [`compilers/multi-provider.md`](compilers/multi-provider.md) | Export to OpenAI, Claude (prompt caching), and raw text |
 | **AI Prompt Generator** | [`meta/ai-prompt-generator.md`](meta/ai-prompt-generator.md) | Using LLM to engineer prompts from user task descriptions |
 | **Data Extraction** | [`presets/extraction.md`](presets/extraction.md) | Extracting structured entities without hallucination |
 | **Classification** | [`presets/classification.md`](presets/classification.md) | Labeling and intent routing with strict taxonomy enforcement |

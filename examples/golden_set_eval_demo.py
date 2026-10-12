@@ -1,8 +1,9 @@
 """Example: Running Golden Set Regression Testing with promptsight."""
 
 import json
-from pydantic import BaseModel, Field
+
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from pydantic import BaseModel, Field
 
 from promptsight import (
     GoldenSet,
@@ -24,7 +25,9 @@ def main():
     test_cases = [
         {
             "id": "contact_001",
-            "inputs": {"document": "Alice Smith is our Lead Architect. Reach her at alice@example.com."},
+            "inputs": {
+                "document": "Alice Smith is our Lead Architect. Reach her at alice@example.com."
+            },
             "expected_output": {
                 "name": "Alice Smith",
                 "email": "alice@example.com",

@@ -34,7 +34,11 @@ Model returns **ONLY** a JSON array per fixed schema — ready for `json.loads()
 
 ```python
 import json
-from promts.iot_tool_dataset_generator_langchain import build_prompt, EXAMPLE_TOOL_CATALOG, IoTDataset
+from promts.iot_tool_dataset_generator_langchain import (
+    build_prompt,
+    EXAMPLE_TOOL_CATALOG,
+    IoTDataset,
+)
 from langchain.chat_models import init_chat_model  # docs: init_chat_model
 from langchain_core.output_parsers import PydanticOutputParser
 
@@ -45,20 +49,23 @@ prompt = build_prompt(with_few_shot=True)
 # Option A — structured output (preferred for tool-calling models)
 structured_llm = llm.with_structured_output(IoTDataset)
 chain = prompt | structured_llm
-result: IoTDataset = chain.invoke({
-    "tool_catalog": json.dumps(EXAMPLE_TOOL_CATALOG, indent=2),
-    "domain_context": "Smart home: living_room, bedroom, kitchen",
-    "num_samples": 10,
-    "domain": "smart_home",
-    "difficulty_distribution": json.dumps({"easy":0.5,"medium":0.3,"hard":0.2}),
-    "categories_required": "single_tool,multi_tool,no_tool",
-    "language": "en",
-    "utterance_style": "mixed"
-})
+result: IoTDataset = chain.invoke(
+    {
+        "tool_catalog": json.dumps(EXAMPLE_TOOL_CATALOG, indent=2),
+        "domain_context": "Smart home: living_room, bedroom, kitchen",
+        "num_samples": 10,
+        "domain": "smart_home",
+        "difficulty_distribution": json.dumps({"easy": 0.5, "medium": 0.3, "hard": 0.2}),
+        "categories_required": "single_tool,multi_tool,no_tool",
+        "language": "en",
+        "utterance_style": "mixed",
+    }
+)
 print(result.model_dump_json(indent=2))
 
 # Option B — raw JSON array + JsonOutputParser
 from langchain_core.output_parsers import JsonOutputParser
+
 parser = JsonOutputParser()
 chain2 = prompt | llm | parser  # parser expects JSON array
 raw = chain2.invoke({...})  # list[dict]
@@ -103,9 +110,14 @@ Tip: Export your `StructuredTool`/`BaseTool` list via `tool.get_input_schema()` 
 
 ```python
 catalog = [
-  {"name": t.name, "description": t.description, "args_schema": t.get_input_schema().model_json_schema(),
-   "when_to_use": "...", "when_not_to_use": "..."}
-  for t in tools
+    {
+        "name": t.name,
+        "description": t.description,
+        "args_schema": t.get_input_schema().model_json_schema(),
+        "when_to_use": "...",
+        "when_not_to_use": "...",
+    }
+    for t in tools
 ]
 ```
 
@@ -138,6 +150,7 @@ Run evaluation:
 
 ```python
 import json, pathlib
+
 cases = json.loads(pathlib.Path("promts/golden_set.json").read_text())
 for c in cases:
     print(c["_comment"], "→", c["expected_behavior"][:80])

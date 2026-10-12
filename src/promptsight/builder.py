@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 from typing import Any, List, Literal, Optional, Type, Union
 
 from pydantic import BaseModel
@@ -464,3 +465,145 @@ class PromptBuilder:
             name=name,
             description=description,
         )
+
+    # -------------------------------------------------------------------------
+    # Prompt-as-Code: YAML and JSON Serialization (Phase 2)
+    # -------------------------------------------------------------------------
+
+    @classmethod
+    def from_spec(
+        cls,
+        spec: Any,
+        schema: Optional[Type[BaseModel]] = None,
+        *,
+        strict: bool = False,
+    ) -> "PromptBuilder":
+        """Construct PromptBuilder from a PromptSpec instance.
+
+        Args:
+            spec: PromptSpec instance.
+            schema: Optional Pydantic BaseModel class for typed output parsing.
+            strict: If True, raises ValueError if validation issues are detected.
+        """
+        builder = spec.to_builder(schema=schema)
+        builder.validate(strict=strict)
+        return builder
+
+    @classmethod
+    def from_yaml(
+        cls,
+        path_or_content: Union[str, Path],
+        schema: Optional[Type[BaseModel]] = None,
+        *,
+        strict: bool = False,
+    ) -> "PromptBuilder":
+        """Load and construct PromptBuilder from a YAML file path or YAML string.
+
+        Args:
+            path_or_content: Path to a .yaml/.yml file or raw YAML text content.
+            schema: Optional Pydantic BaseModel class to bind as output schema.
+            strict: If True, raises ValueError if validation fails.
+        """
+        from promptsight.spec import PromptSpec
+
+        is_file = False
+        if isinstance(path_or_content, Path):
+            is_file = path_or_content.is_file()
+        elif (
+            isinstance(path_or_content, str)
+            and "\n" not in path_or_content
+            and len(path_or_content) < 255
+        ):
+            try:
+                is_file = Path(path_or_content).is_file()
+            except OSError:
+                is_file = False
+
+        if is_file:
+            spec = PromptSpec.load(path_or_content)
+        else:
+            spec = PromptSpec.from_yaml(str(path_or_content))
+
+        return cls.from_spec(spec, schema=schema, strict=strict)
+
+    @classmethod
+    def from_json(
+        cls,
+        path_or_content: Union[str, Path],
+        schema: Optional[Type[BaseModel]] = None,
+        *,
+        strict: bool = False,
+    ) -> "PromptBuilder":
+        """Load and construct PromptBuilder from a JSON file path or JSON string.
+
+        Args:
+            path_or_content: Path to a .json file or raw JSON text content.
+            schema: Optional Pydantic BaseModel class to bind as output schema.
+            strict: If True, raises ValueError if validation fails.
+        """
+        from promptsight.spec import PromptSpec
+
+        is_file = False
+        if isinstance(path_or_content, Path):
+            is_file = path_or_content.is_file()
+        elif (
+            isinstance(path_or_content, str)
+            and "\n" not in path_or_content
+            and len(path_or_content) < 255
+        ):
+            try:
+                is_file = Path(path_or_content).is_file()
+            except OSError:
+                is_file = False
+
+        if is_file:
+            spec = PromptSpec.load(path_or_content)
+        else:
+            spec = PromptSpec.from_json(str(path_or_content))
+
+        return cls.from_spec(spec, schema=schema, strict=strict)
+
+    def to_spec(
+        self,
+        name: Optional[str] = None,
+        description: Optional[str] = None,
+        version: str = "1.0",
+        metadata: Optional[dict[str, Any]] = None,
+    ) -> Any:
+        """Export current builder configuration into a declarative PromptSpec."""
+        from promptsight.spec import PromptSpec
+
+        return PromptSpec.from_builder(
+            builder=self,
+            name=name,
+            description=description,
+            version=version,
+            metadata=metadata,
+        )
+
+    def to_yaml(
+        self,
+        path: Optional[Union[str, Path]] = None,
+        name: Optional[str] = None,
+        description: Optional[str] = None,
+    ) -> str:
+        """Export prompt configuration to YAML. Optionally writes to path if provided."""
+        spec = self.to_spec(name=name, description=description)
+        yaml_str = spec.to_yaml()
+        if path:
+            spec.save(path)
+        return yaml_str
+
+    def to_json(
+        self,
+        path: Optional[Union[str, Path]] = None,
+        name: Optional[str] = None,
+        description: Optional[str] = None,
+        indent: int = 2,
+    ) -> str:
+        """Export prompt configuration to JSON. Optionally writes to path if provided."""
+        spec = self.to_spec(name=name, description=description)
+        json_str = spec.to_json(indent=indent)
+        if path:
+            spec.save(path)
+        return json_str

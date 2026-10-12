@@ -13,6 +13,8 @@
 ## ✨ Key Features
 
 - **🏛️ Opinionated Prompt Architecture**: Follows standard sections: Role & Goal, Delimited Context, Runtime Inputs, Decomposed Tasks, Explicit Constraints, Deterministic Output Schema, and Self-Check Verification.
+- **📄 Prompt-as-Code (YAML / JSON)**: Version-control prompts in Git as declarative YAML/JSON specifications; load and restore with full validation via `PromptBuilder.from_yaml()` and `.to_yaml()`.
+- **🌐 Zero Lock-In Multi-Provider Compilers**: Directly export to OpenAI / LiteLLM message lists (`.to_messages()`), Anthropic Claude with Prompt Caching (`.to_anthropic()`), LangChain LCEL (`.build()`), or raw text (`.to_raw()`).
 - **🔌 Builder + Middleware Hybrid**: Compose prompts with a clean fluent API, while attaching modular middleware for anti-pattern validation, grounding, and XML delimiters.
 - **🛡️ Built-in Anti-Pattern Detection**: Catches vague verbs (*"handle"*, *"process"*), decorative roles, ungrounded speculation, missing schemas, and negative-only constraints at compile time.
 - **⚡ LangChain Native**: Directly outputs `ChatPromptTemplate` (f-string safe) and binds to any LangChain LLM via LCEL (`to_chain()` supporting `structured`, `pydantic`, `json`, or `raw` modes).
@@ -40,6 +42,8 @@ Comprehensive guides and architectural references are available in the [`docs/`]
 
 - 🏛️ **[System Architecture & SOLID Design](docs/architecture/overview.md)**
 - 📋 **[PromptBuilder API Reference](docs/core/builder.md)**
+- 📄 **[Prompt-as-Code (YAML/JSON Specifications)](docs/core/spec.md)**
+- 🌐 **[Multi-Provider Compilers & Prompt Caching](docs/compilers/multi-provider.md)**
 - 🤖 **[AI Prompt Generator (Meta-Prompting)](docs/meta/ai-prompt-generator.md)**
 - 📐 **[PromptSections AST & Specification Standard](docs/core/sections.md)**
 - 🛡️ **[Middleware & Anti-Pattern Quality Gate](docs/middleware/overview.md)**
@@ -91,7 +95,40 @@ prompt = (
 # result = chain.invoke({"code": "def run(): ..."})
 ```
 
-### 2. Auto-Generate Prompts from User Tasks (Meta-Prompting)
+### 2. Multi-Provider Export (OpenAI, Anthropic & Claude Prompt Caching)
+
+PromptSight compiles to any LLM provider without forcing runtime framework dependencies:
+
+```python
+# A. Export to OpenAI / LiteLLM / Ollama chat messages format
+messages = prompt_builder.to_messages(variables={"code": "def process(): ..."})
+# client.chat.completions.create(model="gpt-4o", messages=messages)
+
+# B. Export to Anthropic Claude with Prompt Caching (up to 90% cost reduction)
+payload = prompt_builder.to_anthropic(
+    variables={"code": "def process(): ..."},
+    cache_system=True,      # Breakpoint on static instructions
+    cache_few_shot=True,    # Breakpoint on few-shot demonstrations
+)
+# anthropic_client.messages.create(model="claude-3-5-sonnet-20241022", **payload.to_dict())
+
+# C. Export tool definition for structured extraction
+tool = prompt_builder.to_openai_tool()
+```
+
+### 3. Prompt-as-Code (YAML & GitOps)
+
+Version control your prompts as declarative files instead of hardcoding strings in Python:
+
+```python
+# Load prompt specification from YAML file with strict anti-pattern checking
+builder = PromptBuilder.from_yaml("prompts/auditor.yaml", schema=CodeReview, strict=True)
+
+# Export any programmatic builder to YAML
+yaml_content = builder.to_yaml(path="prompts/auditor.yaml")
+```
+
+### 4. Auto-Generate Prompts from User Tasks (Meta-Prompting)
 
 Have an LLM design production-grade prompts for you following the specification (§20):
 

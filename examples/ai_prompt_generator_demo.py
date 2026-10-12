@@ -1,7 +1,9 @@
 """Example: Using an LLM to engineer prompts from user task descriptions (docs/spec.md §20)."""
 
 import json
+
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
 from promptsight import generate_prompt_from_task
 
 
@@ -13,7 +15,7 @@ def main():
         "the root cause, error code, stack trace, and recommends a fix."
     )
 
-    print(f"User Task Request:\n\"{user_request}\"\n")
+    print(f'User Task Request:\n"{user_request}"\n')
 
     # In real usage, pass any live LangChain LLM:
     # from langchain_openai import ChatOpenAI
