@@ -11,6 +11,14 @@ from promptsight.chain import (
     build_chain,
     register_chain_strategy,
 )
+from promptsight.compilers import (
+    AnthropicCompiler,
+    AnthropicPayload,
+    OpenAICompiler,
+    OpenAIMessage,
+    PromptCompiler,
+    RawTextCompiler,
+)
 from promptsight.eval import (
     GoldenSet,
     GoldenSetReport,
@@ -93,6 +101,13 @@ __all__ = [
     "create_extraction_prompt",
     "create_classification_prompt",
     "DefaultClassificationResult",
+    # Multi-Provider Compilers (Phase 1)
+    "PromptCompiler",
+    "OpenAICompiler",
+    "OpenAIMessage",
+    "AnthropicCompiler",
+    "AnthropicPayload",
+    "RawTextCompiler",
     # Evaluation (Challenge 4)
     "GoldenSetRunner",
     "GoldenSet",

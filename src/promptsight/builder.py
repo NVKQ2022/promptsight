@@ -17,6 +17,9 @@ except ImportError as e:  # pragma: no cover
     raise ImportError("langchain-core is required. Install with: pip install langchain-core") from e
 
 from promptsight.chain import ChainStrategy, build_chain
+from promptsight.compilers.anthropic import AnthropicCompiler, AnthropicPayload
+from promptsight.compilers.openai import OpenAICompiler, OpenAIMessage
+from promptsight.compilers.raw import RawTextCompiler
 from promptsight.few_shot import format_example_payload
 from promptsight.middleware.base import (
     IssueSeverity,
@@ -327,4 +330,137 @@ class PromptBuilder:
             llm=llm,
             schema=self.sections.output_schema,
             mode=mode,
+        )
+
+    def to_messages(
+        self,
+        variables: Optional[dict[str, Any]] = None,
+        *,
+        strict: bool = False,
+        with_few_shot: bool = True,
+    ) -> List[OpenAIMessage]:
+        """Compile prompt into standard OpenAI/LiteLLM/Ollama message dictionaries.
+
+        Args:
+            variables: Optional runtime variables to interpolate into the user message.
+            strict: If True, raises ValueError if validation errors are detected.
+            with_few_shot: If True, includes few-shot examples as user/assistant turns.
+
+        Returns:
+            List of message dicts: [{"role": "system"|"user"|"assistant", "content": "..."}]
+        """
+        self.validate(strict=strict)
+        sections = self._apply_transforms()
+        compiler = OpenAICompiler(renderer=self.renderer)
+        return compiler.compile(
+            sections=sections,
+            user_template=self._user_template,
+            variables=variables,
+            with_few_shot=with_few_shot,
+        )
+
+    def to_anthropic(
+        self,
+        variables: Optional[dict[str, Any]] = None,
+        *,
+        strict: bool = False,
+        with_few_shot: bool = True,
+        cache_system: bool = False,
+        cache_few_shot: bool = False,
+        include_tool: bool = False,
+    ) -> AnthropicPayload:
+        """Compile prompt into Anthropic Claude Messages API payload.
+
+        Args:
+            variables: Optional runtime variables to interpolate into user message.
+            strict: If True, raises ValueError if validation errors are detected.
+            with_few_shot: If True, includes few-shot examples.
+            cache_system: If True, adds ephemeral prompt cache breakpoint to system prompt.
+            cache_few_shot: If True, adds ephemeral prompt cache breakpoint to last few-shot message.
+            include_tool: If True and output_schema is configured, includes tool definition.
+
+        Returns:
+            AnthropicPayload unpackable directly into `client.messages.create(**payload.to_dict())`.
+        """
+        self.validate(strict=strict)
+        sections = self._apply_transforms()
+        compiler = AnthropicCompiler(renderer=self.renderer)
+        return compiler.compile(
+            sections=sections,
+            user_template=self._user_template,
+            variables=variables,
+            with_few_shot=with_few_shot,
+            cache_system=cache_system,
+            cache_few_shot=cache_few_shot,
+            include_tool=include_tool,
+        )
+
+    def to_raw(
+        self,
+        variables: Optional[dict[str, Any]] = None,
+        *,
+        strict: bool = False,
+        with_few_shot: bool = True,
+        delimiter: str = "\n\n",
+    ) -> str:
+        """Compile prompt into a single unified text string.
+
+        Args:
+            variables: Optional runtime variables to interpolate into user prompt.
+            strict: If True, raises ValueError if validation errors are detected.
+            with_few_shot: If True, includes rendered few-shot examples.
+            delimiter: Separator between system, examples, and user sections.
+
+        Returns:
+            A clean formatted prompt string for completion APIs or local LLMs.
+        """
+        self.validate(strict=strict)
+        sections = self._apply_transforms()
+        compiler = RawTextCompiler(renderer=self.renderer)
+        return compiler.compile(
+            sections=sections,
+            user_template=self._user_template,
+            variables=variables,
+            with_few_shot=with_few_shot,
+            delimiter=delimiter,
+        )
+
+    def to_openai_tool(
+        self,
+        name: Optional[str] = None,
+        description: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Generate OpenAI function tool calling dictionary from output_schema.
+
+        Raises:
+            ValueError: If output_schema has not been defined on the builder.
+        """
+        if self.sections.output_schema is None:
+            raise ValueError(
+                "Cannot generate OpenAI tool: output_schema is not set on PromptBuilder."
+            )
+        return OpenAICompiler.build_tool_definition(
+            schema=self.sections.output_schema,
+            name=name,
+            description=description,
+        )
+
+    def to_anthropic_tool(
+        self,
+        name: Optional[str] = None,
+        description: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Generate Anthropic tool calling dictionary from output_schema.
+
+        Raises:
+            ValueError: If output_schema has not been defined on the builder.
+        """
+        if self.sections.output_schema is None:
+            raise ValueError(
+                "Cannot generate Anthropic tool: output_schema is not set on PromptBuilder."
+            )
+        return AnthropicCompiler.build_tool_definition(
+            schema=self.sections.output_schema,
+            name=name,
+            description=description,
         )
