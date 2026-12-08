@@ -16,6 +16,8 @@ docs/
 │   └── spec.md               # Prompt-as-Code YAML/JSON specifications
 ├── compilers/                # Multi-provider export engine
 │   └── multi-provider.md     # OpenAI, Anthropic prompt caching, and raw string export
+├── cli/                      # Command-line tooling & pre-commit quality gate
+│   └── overview.md           # promptsight lint, compile, eval, generate CLI reference
 ├── middleware/               # Middleware pipeline and Quality Gate
 │   └── overview.md           # Segregated protocols, AntiPatternValidator, and Grounding
 ├── renderers/                # Prompt compilation and token optimization
@@ -43,6 +45,7 @@ docs/
 | **Builder Guide** | [`core/builder.md`](core/builder.md) | Step-by-step guide to constructing prompts with `PromptBuilder` |
 | **Prompt-as-Code** | [`core/spec.md`](core/spec.md) | Declarative YAML/JSON prompt specifications and GitOps |
 | **Multi-Provider** | [`compilers/multi-provider.md`](compilers/multi-provider.md) | Export to OpenAI, Claude (prompt caching), and raw text |
+| **CLI & Pre-Commit** | [`cli/overview.md`](cli/overview.md) | Static AST/YAML linting, compilation, evaluation, and AI generation CLI |
 | **AI Prompt Generator** | [`meta/ai-prompt-generator.md`](meta/ai-prompt-generator.md) | Using LLM to engineer prompts from user task descriptions |
 | **Data Extraction** | [`presets/extraction.md`](presets/extraction.md) | Extracting structured entities without hallucination |
 | **Classification** | [`presets/classification.md`](presets/classification.md) | Labeling and intent routing with strict taxonomy enforcement |

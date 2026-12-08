@@ -46,6 +46,15 @@ dev = [
     "ruff>=0.4.0",
 ]
 
+[project.scripts]
+promptsight = "promptsight.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/NVKQ2022/promptsight"
+Repository = "https://github.com/NVKQ2022/promptsight"
+Documentation = "https://github.com/NVKQ2022/promptsight/tree/main/docs"
+Issues = "https://github.com/NVKQ2022/promptsight/issues"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/promptsight", "src/promptwright"]
 

@@ -1,0 +1,15 @@
+- id: promptsight-lint
+  name: PromptSight Lint
+  description: Check PromptSight YAML/JSON prompt specs and Python builders for anti-patterns
+  entry: promptsight lint
+  language: python
+  types_or: [yaml, json, python]
+  require_serial: false
+
+- id: promptsight-lint-strict
+  name: PromptSight Lint (Strict)
+  description: Strictly check prompts for anti-patterns (treat warnings as errors)
+  entry: promptsight lint --strict
+  language: python
+  types_or: [yaml, json, python]
+  require_serial: false
