@@ -162,6 +162,7 @@ class PromptBuilder:
     def user_template(self, template: str) -> "PromptBuilder":
         """Set custom human message template."""
         self._user_template = template
+        self.sections.user_template = template
         return self
 
     def with_renderer(self, renderer: PromptRenderer) -> "PromptBuilder":

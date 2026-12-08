@@ -12,11 +12,15 @@ from promptsight.middleware.base import (
     is_validator,
 )
 from promptsight.middleware.delimiters import AutoDelimiterMiddleware
+from promptsight.middleware.failure_mode import FailureModeMiddleware
 from promptsight.middleware.grounding import StrictGroundingMiddleware
 from promptsight.middleware.injection_guard import PromptInjectionGuardMiddleware
 from promptsight.middleware.model_adapter import ModelAdapterMiddleware
 from promptsight.middleware.rules import (
+    ArbitraryConfidenceRule,
     ConstraintsStyleRule,
+    FewShotSchemaConsistencyRule,
+    MissingFailureModeRule,
     OutputFormatRule,
     RoleAndGoalRule,
     TaskClarityRule,
@@ -42,9 +46,13 @@ __all__ = [
     "OutputFormatRule",
     "ConstraintsStyleRule",
     "VerificationChecklistRule",
+    "FewShotSchemaConsistencyRule",
+    "ArbitraryConfidenceRule",
+    "MissingFailureModeRule",
     "AntiPatternValidator",
     "AutoDelimiterMiddleware",
     "StrictGroundingMiddleware",
+    "FailureModeMiddleware",
     "TokenBudgetMiddleware",
     "PromptInjectionGuardMiddleware",
     "ModelAdapterMiddleware",

@@ -20,13 +20,19 @@ from promptsight.compilers import (
     RawTextCompiler,
 )
 from promptsight.eval import (
+    DEFAULT_EDGE_CASE_CATEGORIES,
     AsyncGoldenSetRunner,
+    CoverageReport,
     GoldenSet,
     GoldenSetReport,
     GoldenSetRunner,
     GoldenTestCase,
+    LLMJudgeEvaluator,
+    LLMJudgeVerdict,
     ModelPricing,
+    RegressionDiff,
     TokenUsage,
+    build_edge_case_skeleton,
 )
 from promptsight.few_shot import ExampleSelector, StaticExampleSelector
 from promptsight.meta import (
@@ -36,11 +42,15 @@ from promptsight.meta import (
 )
 from promptsight.middleware import (
     AntiPatternValidator,
+    ArbitraryConfidenceRule,
     AutoDelimiterMiddleware,
     BaseMiddleware,
     ConstraintsStyleRule,
+    FailureModeMiddleware,
+    FewShotSchemaConsistencyRule,
     IssueSeverity,
     Middleware,
+    MissingFailureModeRule,
     ModelAdapterMiddleware,
     OutputFormatRule,
     PipelineComponent,
@@ -102,9 +112,13 @@ __all__ = [
     "OutputFormatRule",
     "ConstraintsStyleRule",
     "VerificationChecklistRule",
+    "FewShotSchemaConsistencyRule",
+    "ArbitraryConfidenceRule",
+    "MissingFailureModeRule",
     "AntiPatternValidator",
     "AutoDelimiterMiddleware",
     "StrictGroundingMiddleware",
+    "FailureModeMiddleware",
     "TokenBudgetMiddleware",
     "PromptInjectionGuardMiddleware",
     "ModelAdapterMiddleware",
@@ -134,12 +148,18 @@ __all__ = [
     "AnthropicCompiler",
     "AnthropicPayload",
     "RawTextCompiler",
-    # Evaluation (Challenge 4 & Phase 4 Async/Cost)
+    # Evaluation (Challenge 4, Phase 4 Async/Cost, Phase 7 Coverage/Diff/Judge)
     "GoldenSetRunner",
     "AsyncGoldenSetRunner",
     "GoldenSet",
     "GoldenTestCase",
     "GoldenSetReport",
+    "RegressionDiff",
+    "CoverageReport",
+    "DEFAULT_EDGE_CASE_CATEGORIES",
+    "build_edge_case_skeleton",
+    "LLMJudgeEvaluator",
+    "LLMJudgeVerdict",
     "ModelPricing",
     "TokenUsage",
     # Meta-Prompting & AI Prompt Generation (§20)

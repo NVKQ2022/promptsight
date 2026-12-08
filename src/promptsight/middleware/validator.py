@@ -6,7 +6,9 @@ from typing import List, Optional, Sequence
 
 from promptsight.middleware.base import PromptValidator, ValidationIssue
 from promptsight.middleware.rules import (
+    ArbitraryConfidenceRule,
     ConstraintsStyleRule,
+    FewShotSchemaConsistencyRule,
     OutputFormatRule,
     RoleAndGoalRule,
     TaskClarityRule,
@@ -21,6 +23,8 @@ DEFAULT_RULES: Sequence[ValidationRule] = (
     OutputFormatRule(),
     ConstraintsStyleRule(),
     VerificationChecklistRule(),
+    FewShotSchemaConsistencyRule(),
+    ArbitraryConfidenceRule(),
 )
 
 

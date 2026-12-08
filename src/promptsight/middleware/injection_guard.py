@@ -76,6 +76,31 @@ class PromptInjectionGuardMiddleware(BaseMiddleware):
                             )
                         )
 
+            # 3. Check custom user_template for un-delimited {var_name}
+            if sections.user_template:
+                for var_name in sections.inputs:
+                    var_token = f"{{{var_name}}}"
+                    xml_pair = f"<{var_name}>"
+                    if (
+                        var_token in sections.user_template
+                        and xml_pair not in sections.user_template
+                    ):
+                        issues.append(
+                            ValidationIssue(
+                                code="UNSAFE_INPUT_PLACEMENT",
+                                section="user_template",
+                                message=(
+                                    f"Custom user_template interpolates '{var_token}' without "
+                                    f"<{var_name}>...</{var_name}> XML delimiter isolation."
+                                ),
+                                severity=severity,
+                                suggestion=(
+                                    f"Wrap runtime variable inside `<{var_name}>{var_token}</{var_name}>` "
+                                    "to prevent instruction hijacking."
+                                ),
+                            )
+                        )
+
         return issues
 
     def transform(self, sections: PromptSections) -> PromptSections:

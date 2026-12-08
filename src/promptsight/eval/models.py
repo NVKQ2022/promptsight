@@ -6,9 +6,12 @@ import html
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Union
 
 from promptsight.eval.pricing import TokenUsage
+
+if TYPE_CHECKING:
+    from promptsight.eval.coverage import CoverageReport
 
 
 @dataclass
@@ -75,6 +78,42 @@ class GoldenSet:
         if isinstance(data, dict) and "cases" in data:
             return cls.from_list(data["cases"], name=data.get("name", path.stem))
         raise ValueError(f"Invalid golden set format in {path}")
+
+    def to_file(self, path: Union[str, Path]) -> None:
+        """Save GoldenSet to YAML or JSON format based on file extension."""
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "name": self.name,
+            "cases": [
+                {
+                    "id": c.id,
+                    "input_variables": c.input_variables,
+                    "expected_output": c.expected_output,
+                    "description": c.description,
+                    "tags": c.tags,
+                    "criteria": c.criteria,
+                }
+                for c in self.cases
+            ],
+        }
+        if out.suffix.lower() in (".yaml", ".yml"):
+            import yaml
+
+            out.write_text(
+                yaml.dump(payload, sort_keys=False, allow_unicode=True), encoding="utf-8"
+            )
+        else:
+            out.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
+
+    def coverage_report(
+        self, required_categories: Optional[Sequence[str]] = None
+    ) -> "CoverageReport":
+        """Audit edge-case coverage across test-case tags."""
+        from promptsight.eval.coverage import DEFAULT_EDGE_CASE_CATEGORIES, compute_coverage_report
+
+        cats = required_categories or DEFAULT_EDGE_CASE_CATEGORIES
+        return compute_coverage_report(self.cases, required_categories=cats)
 
 
 @dataclass
@@ -263,3 +302,154 @@ class GoldenSetReport:
   </table>
 </body>
 </html>"""
+
+    def save_json(self, path: Union[str, Path], indent: int = 2) -> None:
+        """Persist report JSON artifact cleanly to disk."""
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(self.to_json(indent=indent), encoding="utf-8")
+
+    @classmethod
+    def from_json(cls, raw_or_path: Union[str, Path]) -> "GoldenSetReport":
+        """Reconstruct a GoldenSetReport from a saved JSON file path or JSON string."""
+        text: str
+        if isinstance(raw_or_path, Path):
+            text = raw_or_path.read_text(encoding="utf-8")
+        elif (
+            isinstance(raw_or_path, str)
+            and "\n" not in raw_or_path
+            and len(raw_or_path) < 255
+            and Path(raw_or_path).is_file()
+        ):
+            text = Path(raw_or_path).read_text(encoding="utf-8")
+        else:
+            text = str(raw_or_path)
+
+        data = json.loads(text)
+        results: List[EvaluationResult] = []
+        for item in data.get("results", []):
+            tok_raw = item.get("token_usage")
+            usage = (
+                TokenUsage(
+                    input_tokens=int(tok_raw.get("input_tokens", 0)),
+                    output_tokens=int(tok_raw.get("output_tokens", 0)),
+                    total_tokens=int(tok_raw.get("total_tokens", 0)),
+                    estimated_cost_usd=float(tok_raw.get("estimated_cost_usd", 0.0)),
+                    source=str(tok_raw.get("source", "estimated")),
+                )
+                if isinstance(tok_raw, dict)
+                else None
+            )
+            results.append(
+                EvaluationResult(
+                    case_id=str(item["case_id"]),
+                    passed=bool(item["passed"]),
+                    score=float(item.get("score", 1.0 if item["passed"] else 0.0)),
+                    latency_ms=float(item.get("latency_ms", 0.0)),
+                    actual_output=item.get("actual_output"),
+                    error=item.get("error"),
+                    details=item.get("details") or {},
+                    token_usage=usage,
+                )
+            )
+
+        return cls(
+            name=str(data.get("name", "golden_set")),
+            total_cases=int(data.get("total_cases", len(results))),
+            passed_cases=int(data.get("passed_cases", sum(1 for r in results if r.passed))),
+            failed_cases=int(data.get("failed_cases", sum(1 for r in results if not r.passed))),
+            pass_rate=float(data.get("pass_rate", 1.0)),
+            avg_latency_ms=float(data.get("avg_latency_ms", 0.0)),
+            results=results,
+            model=data.get("model"),
+            total_input_tokens=int(data.get("total_input_tokens", 0)),
+            total_output_tokens=int(data.get("total_output_tokens", 0)),
+            total_tokens=int(data.get("total_tokens", 0)),
+            total_cost_usd=float(data.get("total_cost_usd", 0.0)),
+            total_wall_time_ms=float(data.get("total_wall_time_ms", 0.0)),
+        )
+
+    def diff(self, baseline: Union["GoldenSetReport", str, Path]) -> "RegressionDiff":
+        """Compare this report against a previous baseline report to detect regressions."""
+        base = (
+            baseline
+            if isinstance(baseline, GoldenSetReport)
+            else GoldenSetReport.from_json(baseline)
+        )
+        base_map = {r.case_id: r for r in base.results}
+        curr_map = {r.case_id: r for r in self.results}
+
+        new_failures: List[str] = []
+        fixed_cases: List[str] = []
+        still_failing: List[str] = []
+        added_cases: List[str] = []
+        removed_cases: List[str] = []
+
+        for cid, curr_res in curr_map.items():
+            if cid not in base_map:
+                added_cases.append(cid)
+                continue
+            prev_res = base_map[cid]
+            if prev_res.passed and not curr_res.passed:
+                new_failures.append(cid)
+            elif not prev_res.passed and curr_res.passed:
+                fixed_cases.append(cid)
+            elif not prev_res.passed and not curr_res.passed:
+                still_failing.append(cid)
+
+        for cid in base_map:
+            if cid not in curr_map:
+                removed_cases.append(cid)
+
+        return RegressionDiff(
+            baseline_name=base.name,
+            current_name=self.name,
+            baseline_pass_rate=base.pass_rate,
+            current_pass_rate=self.pass_rate,
+            pass_rate_delta=round(self.pass_rate - base.pass_rate, 6),
+            new_failures=new_failures,
+            fixed_cases=fixed_cases,
+            still_failing=still_failing,
+            added_cases=added_cases,
+            removed_cases=removed_cases,
+            avg_latency_delta_ms=round(self.avg_latency_ms - base.avg_latency_ms, 3),
+            total_cost_delta_usd=round(self.total_cost_usd - base.total_cost_usd, 8),
+        )
+
+
+@dataclass
+class RegressionDiff:
+    """Comparison diff between a baseline evaluation report and current run."""
+
+    baseline_name: str
+    current_name: str
+    baseline_pass_rate: float
+    current_pass_rate: float
+    pass_rate_delta: float
+    new_failures: List[str] = field(default_factory=list)
+    fixed_cases: List[str] = field(default_factory=list)
+    still_failing: List[str] = field(default_factory=list)
+    added_cases: List[str] = field(default_factory=list)
+    removed_cases: List[str] = field(default_factory=list)
+    avg_latency_delta_ms: float = 0.0
+    total_cost_delta_usd: float = 0.0
+
+    @property
+    def has_regressions(self) -> bool:
+        """True if any previously passing test case failed in the current run."""
+        return len(self.new_failures) > 0
+
+    def to_markdown(self) -> str:
+        """Render clean Markdown regression diff report for PR review."""
+        icon = "❌" if self.has_regressions else "✅"
+        delta_pct = f"{self.pass_rate_delta * 100:+.1f}%"
+        lines = [
+            f"### {icon} Regression Diff (`{self.baseline_name}` -> `{self.current_name}`)",
+            "",
+            f"- **Pass Rate**: {self.baseline_pass_rate * 100:.1f}% -> {self.current_pass_rate * 100:.1f}% ({delta_pct})",
+            f"- **Latency Delta**: {self.avg_latency_delta_ms:+.1f} ms",
+            f"- **Cost Delta**: ${self.total_cost_delta_usd:+.6f}",
+            f"- **Regressions ({len(self.new_failures)})**: {', '.join(self.new_failures) if self.new_failures else 'None'}",
+            f"- **Fixed ({len(self.fixed_cases)})**: {', '.join(self.fixed_cases) if self.fixed_cases else 'None'}",
+        ]
+        return "\n".join(lines)

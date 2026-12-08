@@ -43,6 +43,7 @@ class PromptSections:
     examples: List[Example] = field(default_factory=list)
     example_selector: Optional[Any] = None
     verifications: List[str] = field(default_factory=list)
+    user_template: Optional[str] = None
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     def render_system_prompt(self, escape_braces_for_fstring: bool = True) -> str:

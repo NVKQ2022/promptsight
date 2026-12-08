@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from promptsight import __version__
 from promptsight.builder import PromptBuilder
 from promptsight.cli.scanner import scan_paths
-from promptsight.eval import GoldenSet, GoldenSetRunner
+from promptsight.eval import GoldenSet, GoldenSetRunner, build_edge_case_skeleton
 from promptsight.meta import generate_prompt_from_task
 from promptsight.middleware.base import IssueSeverity
 from promptsight.spec import PromptSpec
@@ -279,12 +279,47 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         html_path.parent.mkdir(parents=True, exist_ok=True)
         html_path.write_text(report.to_html(), encoding="utf-8")
 
+    if args.save_json:
+        report.save_json(args.save_json)
+
+    diff = report.diff(args.baseline) if args.baseline else None
+    cov = golden_set.coverage_report() if args.min_coverage is not None else None
+
     if args.format == "json":
-        print(report.to_json())
+        payload = json.loads(report.to_json())
+        if diff is not None:
+            payload["regression_diff"] = {
+                "has_regressions": diff.has_regressions,
+                "new_failures": diff.new_failures,
+                "fixed_cases": diff.fixed_cases,
+                "pass_rate_delta": diff.pass_rate_delta,
+            }
+        if cov is not None:
+            payload["edge_case_coverage"] = {
+                "coverage_ratio": cov.coverage_ratio,
+                "missing_categories": cov.missing_categories,
+            }
+        print(json.dumps(payload, indent=2))
     else:
         print(report.summary())
+        if diff is not None:
+            print("\n" + diff.to_markdown())
+        if cov is not None:
+            print("\n" + cov.summary())
 
-    return 0 if report.pass_rate >= args.min_pass_rate else 1
+    passed_rate = report.pass_rate >= args.min_pass_rate
+    passed_reg = not (diff is not None and diff.has_regressions)
+    passed_cov = cov is None or cov.coverage_ratio >= args.min_coverage
+    return 0 if (passed_rate and passed_reg and passed_cov) else 1
+
+
+def _cmd_eval_init(args: argparse.Namespace) -> int:
+    builder = _load_builder(args.prompt)
+    skeleton = build_edge_case_skeleton(builder, name=args.name)
+    out_path = Path(args.output)
+    skeleton.to_file(out_path)
+    print(f"Generated 5-category Golden Set skeleton at {out_path}")
+    return 0
 
 
 def _cmd_generate(args: argparse.Namespace) -> int:
@@ -422,9 +457,33 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--report-md", help="Save Markdown evaluation summary to file.")
     eval_parser.add_argument("--report-html", help="Save self-contained HTML report to file.")
     eval_parser.add_argument(
+        "--save-json", help="Save evaluation JSON artifact for future baseline diffs."
+    )
+    eval_parser.add_argument(
+        "--baseline", help="Previous evaluation JSON report to fail on regressions."
+    )
+    eval_parser.add_argument(
+        "--min-coverage",
+        type=float,
+        default=None,
+        help="Minimum edge-case category coverage ratio in [0.0, 1.0].",
+    )
+    eval_parser.add_argument(
         "--format", choices=["text", "json"], default="text", help="Output format."
     )
     eval_parser.set_defaults(func=_cmd_eval)
+
+    # 3b. eval-init
+    eval_init_parser = subparsers.add_parser(
+        "eval-init",
+        help="Generate a 5-category edge-case Golden Set skeleton from a prompt spec.",
+    )
+    eval_init_parser.add_argument("prompt", help="Path to PromptSpec (.yaml/.json).")
+    eval_init_parser.add_argument(
+        "-o", "--output", required=True, help="Output .yaml or .json dataset path."
+    )
+    eval_init_parser.add_argument("--name", help="Optional golden set name.")
+    eval_init_parser.set_defaults(func=_cmd_eval_init)
 
     # 4. generate
     gen_parser = subparsers.add_parser(
