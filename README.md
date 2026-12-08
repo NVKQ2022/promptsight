@@ -27,13 +27,21 @@
 ## 📦 Installation
 
 ```bash
+# Core framework (Pydantic + PyYAML + CLI + OpenAI/Anthropic/Raw compilers — zero LangChain required)
 pip install promptsight
+
+# With LangChain ChatPromptTemplate / LCEL / AI Generator support
+pip install "promptsight[langchain]"
+
+# Everything including exact tiktoken BPE counting
+pip install "promptsight[all]"
 ```
 
 Or with `uv`:
 
 ```bash
 uv add promptsight
+# or: uv add "promptsight[langchain]"
 ```
 
 ---

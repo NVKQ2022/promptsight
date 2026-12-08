@@ -110,3 +110,23 @@ try:
 except ValueError as e:
     print(f"Prompt failed quality gate: {e}")
 ```
+
+---
+
+## 5. IDE YAML Autocomplete (`PromptSpec` JSON Schema)
+
+PromptSight ships a JSON Schema at [`schemas/prompt-spec.v1.schema.json`](../../schemas/prompt-spec.v1.schema.json) (and `promptsight schema`) for instant editor autocomplete and inline validation in VS Code / JetBrains:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/NVKQ2022/promptsight/main/schemas/prompt-spec.v1.schema.json
+version: "1.0"
+name: "InvoiceExtractor"
+role: "Senior Financial Auditor"
+```
+
+Export locally anytime via CLI:
+
+```bash
+promptsight schema -o schemas/prompt-spec.v1.schema.json
+```
+

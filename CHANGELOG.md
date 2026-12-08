@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CLI & Pre-Commit Quality Gate (Phase 3)**: Standalone `promptsight` CLI (`lint` with safe Python AST scanning, `compile`, `eval`, `generate`) and `.pre-commit-hooks.yaml` definitions (`promptsight-lint`, `promptsight-lint-strict`).
 - **Async Evaluation & Cost Ledger (Phase 4)**: `AsyncGoldenSetRunner` / `.arun()` with bounded semaphore concurrency, `ModelPricing` / `TokenUsage` tracking, and self-contained HTML (`to_html()`), Markdown (`to_markdown()`), and JSON (`to_json()`) reports.
 - **Production Guardrails & Expanded Presets (Phase 5)**: `TokenBudgetMiddleware`, `PromptInjectionGuardMiddleware`, `ModelAdapterMiddleware` (`claude`, `openai`, `reasoning`), plus `create_rag_prompt()`, `create_agent_reasoner_prompt()`, and `create_data_cleansing_prompt()`.
+- **Zero-LangChain Core, Mypy CI, Config & Prompt Refinement**:
+  - Made `langchain-core` optional (`pip install "promptsight[langchain]"`) with lazy helpers in `src/promptsight/_compat.py`, verified without `langchain-core` in `tests/test_zero_langchain.py`.
+  - Added `mypy` strict type checking (`0 issues`) and `pytest-cov` (`>=80%` gate) to CI and release workflows.
+  - Added `[tool.promptsight]` / `promptsight.toml` project config loader (`PromptsightConfig`, `load_config`).
+  - Added `PromptSpec.json_schema()`, canonical `schemas/prompt-spec.v1.schema.json`, and `promptsight schema` CLI for IDE YAML autocomplete.
+  - Added `AIPromptGenerator.refine()`, `refine_prompt()`, and `promptsight refine` CLI command.
 - **Engineering Contract & Edge-Case Reliability Pack (Phase 7)**:
   - Added `FewShotSchemaConsistencyRule`, `ArbitraryConfidenceRule`, `MissingFailureModeRule`, and `FailureModeMiddleware`.
   - Audited custom `.user_template()` variable delimiters inside `PromptInjectionGuardMiddleware`.

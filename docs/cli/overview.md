@@ -96,7 +96,7 @@ promptsight eval-init prompts/auditor.yaml -o tests/golden_skeleton.yaml
 
 ---
 
-## 5. AI Prompt Generation (`promptsight generate`)
+## 5. AI Prompt Generation & Refactoring (`promptsight generate` / `refine`)
 
 Generate an engineered PromptSpec directly from a natural-language task description (§20):
 
@@ -106,3 +106,31 @@ promptsight generate \
   --model openai:gpt-4o-mini \
   --output prompts/invoice_extractor.yaml
 ```
+
+Or audit an existing draft YAML/JSON prompt and automatically refactor/fix detected anti-patterns (§16):
+
+```bash
+promptsight refine prompts/draft_prompt.yaml --model openai:gpt-4o-mini --output prompts/hardened_prompt.yaml
+```
+
+---
+
+## 6. Project Configuration (`[tool.promptsight]` / `promptsight.toml`)
+
+Configure repository-wide linter defaults in `pyproject.toml`:
+
+```toml
+[tool.promptsight]
+strict = true
+max_tokens = 2500
+require_failure_mode = true
+require_injection_guard = true
+exclude = ["examples/**", "scratch/**"]
+```
+
+And export the `PromptSpec` JSON Schema for editor YAML autocomplete:
+
+```bash
+promptsight schema -o schemas/prompt-spec.v1.schema.json
+```
+
