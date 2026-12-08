@@ -39,3 +39,9 @@ env/
 
 # Documentation site build output
 site/
+
+# Test, coverage, and static-analysis caches
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
