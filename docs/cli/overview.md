@@ -79,7 +79,19 @@ promptsight eval \
 promptsight eval \
   --prompt prompts/auditor.yaml \
   --dataset tests/golden_set.json \
-  --chain my_project.chains:build_auditor_chain
+  --chain my_project.chains:build_auditor_chain \
+  --save-json reports/baseline.json
+
+# Fail CI on regressions against baseline OR insufficient edge-case coverage
+promptsight eval \
+  --prompt prompts/auditor.yaml \
+  --dataset tests/golden_set.json \
+  --chain my_project.chains:build_auditor_chain \
+  --baseline reports/baseline.json \
+  --min-coverage 0.8
+
+# Scaffold a 5-category edge-case Golden Set skeleton (normal, missing_info, ambiguous, boundary, malformed)
+promptsight eval-init prompts/auditor.yaml -o tests/golden_skeleton.yaml
 ```
 
 ---

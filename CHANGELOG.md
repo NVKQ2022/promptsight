@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CLI & Pre-Commit Quality Gate (Phase 3)**: Standalone `promptsight` CLI (`lint` with safe Python AST scanning, `compile`, `eval`, `generate`) and `.pre-commit-hooks.yaml` definitions (`promptsight-lint`, `promptsight-lint-strict`).
 - **Async Evaluation & Cost Ledger (Phase 4)**: `AsyncGoldenSetRunner` / `.arun()` with bounded semaphore concurrency, `ModelPricing` / `TokenUsage` tracking, and self-contained HTML (`to_html()`), Markdown (`to_markdown()`), and JSON (`to_json()`) reports.
 - **Production Guardrails & Expanded Presets (Phase 5)**: `TokenBudgetMiddleware`, `PromptInjectionGuardMiddleware`, `ModelAdapterMiddleware` (`claude`, `openai`, `reasoning`), plus `create_rag_prompt()`, `create_agent_reasoner_prompt()`, and `create_data_cleansing_prompt()`.
+- **Engineering Contract & Edge-Case Reliability Pack (Phase 7)**:
+  - Added `FewShotSchemaConsistencyRule`, `ArbitraryConfidenceRule`, `MissingFailureModeRule`, and `FailureModeMiddleware`.
+  - Audited custom `.user_template()` variable delimiters inside `PromptInjectionGuardMiddleware`.
+  - Added 5-category edge-case coverage auditing (`GoldenSet.coverage_report()`, `build_edge_case_skeleton()`, CLI `promptsight eval-init`), baseline regression diffing (`GoldenSetReport.diff()`, `GoldenSetReport.from_json()`, CLI `--baseline` / `--save-json` / `--min-coverage`), and `LLMJudgeEvaluator`.
 - **Docs Site, Benchmarks & Release Automation (Phase 6)**: MkDocs Material site (`mkdocs.yml`), GitHub Pages deploy workflow, PyPI Trusted Publishing (OIDC) release workflow, and reproducible benchmark suite (`benchmarks/run_benchmark.py`).
 - Determinism and snapshot test suite (`tests/test_snapshot.py`) ensuring bit-for-bit reproducible prompt generation.
 - Explicit middleware pipeline methods: `use_transformer()` and `use_validator()` on `PromptBuilder`.

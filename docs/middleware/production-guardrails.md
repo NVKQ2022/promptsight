@@ -60,3 +60,26 @@ from promptsight import ModelAdapterMiddleware
 # Tailor prompt automatically for o3 / reasoning models
 builder.use(ModelAdapterMiddleware("o3"))
 ```
+
+---
+
+## 4. `FailureModeMiddleware` & Few-Shot Schema Consistency (§9, §14)
+
+- **`FewShotSchemaConsistencyRule`** *(enabled by default)*: Validates that JSON few-shot example outputs conform strictly to your Pydantic `output_schema`, emitting `INVALID_EXAMPLE_SCHEMA` errors at compile time.
+- **`ArbitraryConfidenceRule`** *(enabled by default)*: Flags uncalibrated numeric confidence asks (`0-100` / `"how confident"`) per `spec.md` §14–§15.
+- **`FailureModeMiddleware`** / **`MissingFailureModeRule`**: Audits prompts with runtime inputs for explicit missing-information/ambiguity fallback behavior and injects §14 rules:
+
+```python
+from promptsight import FailureModeMiddleware, PromptBuilder
+
+builder = (
+    PromptBuilder()
+    .role("Contract Reviewer")
+    .inputs(contract_text="Legal text")
+    .task("Extract renewal dates and termination window.")
+    .output_schema(ContractTerms)
+    .verify("All extracted dates match contract_text.")
+    .use(FailureModeMiddleware(strict=False))
+)
+```
+

@@ -71,3 +71,26 @@ promptsight eval \
   --report-md reports/summary.md \
   --report-html reports/summary.html
 ```
+
+---
+
+## 4. Edge-Case Coverage Audit, Baseline Diffing & LLM-as-Judge
+
+Avoid happy-path bias by auditing the 5 canonical edge-case categories (`normal`, `missing_info`, `ambiguous`, `boundary`, `malformed`):
+
+```python
+from promptsight import GoldenSet, LLMJudgeEvaluator, build_edge_case_skeleton
+
+# 1. Bootstrap a 5-category edge-case skeleton from any PromptBuilder
+skeleton = build_edge_case_skeleton(builder)
+print(skeleton.coverage_report().summary())
+
+# 2. Grade semantic answers with LLM-as-Judge
+judge = LLMJudgeEvaluator(llm=judge_llm, min_score=0.8)
+
+# 3. Diff current run against a baseline report to block regressions
+diff = current_report.diff("reports/baseline.json")
+if diff.has_regressions:
+    print(diff.to_markdown())
+```
+
