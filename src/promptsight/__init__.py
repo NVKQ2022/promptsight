@@ -41,21 +41,30 @@ from promptsight.middleware import (
     ConstraintsStyleRule,
     IssueSeverity,
     Middleware,
+    ModelAdapterMiddleware,
     OutputFormatRule,
     PipelineComponent,
+    PromptInjectionGuardMiddleware,
     PromptValidator,
     RoleAndGoalRule,
     SectionTransformer,
     StrictGroundingMiddleware,
     TaskClarityRule,
+    TokenBudgetMiddleware,
     ValidationIssue,
     ValidationRule,
     VerificationChecklistRule,
 )
 from promptsight.presets import (
+    DefaultAgentPlan,
     DefaultClassificationResult,
+    DefaultRAGResult,
+    ToolCallStep,
+    create_agent_reasoner_prompt,
     create_classification_prompt,
+    create_data_cleansing_prompt,
     create_extraction_prompt,
+    create_rag_prompt,
 )
 from promptsight.renderers import MarkdownSectionRenderer, PromptRenderer
 from promptsight.sections import ContextBlock, Example, PromptSections
@@ -96,6 +105,9 @@ __all__ = [
     "AntiPatternValidator",
     "AutoDelimiterMiddleware",
     "StrictGroundingMiddleware",
+    "TokenBudgetMiddleware",
+    "PromptInjectionGuardMiddleware",
+    "ModelAdapterMiddleware",
     # Chain Strategies (OCP & DIP)
     "build_chain",
     "ChainStrategy",
@@ -109,6 +121,12 @@ __all__ = [
     "create_extraction_prompt",
     "create_classification_prompt",
     "DefaultClassificationResult",
+    "create_rag_prompt",
+    "DefaultRAGResult",
+    "create_agent_reasoner_prompt",
+    "DefaultAgentPlan",
+    "ToolCallStep",
+    "create_data_cleansing_prompt",
     # Multi-Provider Compilers (Phase 1)
     "PromptCompiler",
     "OpenAICompiler",

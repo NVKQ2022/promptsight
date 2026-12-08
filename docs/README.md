@@ -19,14 +19,16 @@ docs/
 ├── cli/                      # Command-line tooling & pre-commit quality gate
 │   └── overview.md           # promptsight lint, compile, eval, generate CLI reference
 ├── middleware/               # Middleware pipeline and Quality Gate
-│   └── overview.md           # Segregated protocols, AntiPatternValidator, and Grounding
+│   ├── overview.md           # Segregated protocols, AntiPatternValidator, and Grounding
+│   └── production-guardrails.md # TokenBudgetMiddleware, PromptInjectionGuard, ModelAdapter
 ├── renderers/                # Prompt compilation and token optimization
 │   └── overview.md           # PromptRenderer, MarkdownSectionRenderer, and escaping
 ├── chains/                   # LangChain LCEL bridge and execution strategies
 │   └── strategies.md         # ChainStrategy protocol (structured, pydantic, json, raw)
 ├── presets/                  # Production-hardened use case presets
 │   ├── extraction.md         # Use Case 1: Structured Data Extraction
-│   └── classification.md     # Use Case 2: Intent & Category Classification
+│   ├── classification.md     # Use Case 2: Intent & Category Classification
+│   └── rag-agent-cleansing.md # Grounded RAG, Agent Reasoner, and Data Cleansing presets
 ├── few-shot/                 # Static and dynamic few-shot example selection
 │   └── dynamic-selectors.md  # Dynamic vectorstore-backed example selection
 ├── evaluation/               # Golden Set evaluation and regression testing
@@ -50,7 +52,9 @@ docs/
 | **AI Prompt Generator** | [`meta/ai-prompt-generator.md`](meta/ai-prompt-generator.md) | Using LLM to engineer prompts from user task descriptions |
 | **Data Extraction** | [`presets/extraction.md`](presets/extraction.md) | Extracting structured entities without hallucination |
 | **Classification** | [`presets/classification.md`](presets/classification.md) | Labeling and intent routing with strict taxonomy enforcement |
+| **RAG, Agent & Cleansing** | [`presets/rag-agent-cleansing.md`](presets/rag-agent-cleansing.md) | Grounded citations, tool-calling planning, and data repair presets |
 | **Quality Gate** | [`middleware/overview.md`](middleware/overview.md) | Compile-time anti-pattern detection (§15) and validation |
+| **Production Guardrails** | [`middleware/production-guardrails.md`](middleware/production-guardrails.md) | Token budgeting, prompt injection isolation, and model adapters |
 | **Token Optimization** | [`renderers/overview.md`](renderers/overview.md) | `tools_only` and `concise` modes saving ~60% prompt tokens |
 | **Dynamic Few-Shot** | [`few-shot/dynamic-selectors.md`](few-shot/dynamic-selectors.md) | Using LangChain's `BaseExampleSelector` for semantic search |
 | **Regression Testing** | [`evaluation/regression-runner.md`](evaluation/regression-runner.md) | Automated Golden Set benchmarking (§17) with Markdown reports |

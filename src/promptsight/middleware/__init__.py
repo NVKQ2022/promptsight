@@ -13,6 +13,8 @@ from promptsight.middleware.base import (
 )
 from promptsight.middleware.delimiters import AutoDelimiterMiddleware
 from promptsight.middleware.grounding import StrictGroundingMiddleware
+from promptsight.middleware.injection_guard import PromptInjectionGuardMiddleware
+from promptsight.middleware.model_adapter import ModelAdapterMiddleware
 from promptsight.middleware.rules import (
     ConstraintsStyleRule,
     OutputFormatRule,
@@ -21,6 +23,7 @@ from promptsight.middleware.rules import (
     ValidationRule,
     VerificationChecklistRule,
 )
+from promptsight.middleware.token_budget import TokenBudgetMiddleware
 from promptsight.middleware.validator import AntiPatternValidator
 
 __all__ = [
@@ -42,4 +45,7 @@ __all__ = [
     "AntiPatternValidator",
     "AutoDelimiterMiddleware",
     "StrictGroundingMiddleware",
+    "TokenBudgetMiddleware",
+    "PromptInjectionGuardMiddleware",
+    "ModelAdapterMiddleware",
 ]
