@@ -15,9 +15,13 @@ from typing import Any, Dict, List, Optional, Sequence
 from promptsight import __version__
 from promptsight.builder import PromptBuilder
 from promptsight.cli.scanner import scan_paths
+from promptsight.config import load_config
 from promptsight.eval import GoldenSet, GoldenSetRunner, build_edge_case_skeleton
-from promptsight.meta import generate_prompt_from_task
+from promptsight.meta import generate_prompt_from_task, refine_prompt
 from promptsight.middleware.base import IssueSeverity
+from promptsight.middleware.injection_guard import PromptInjectionGuardMiddleware
+from promptsight.middleware.rules import MissingFailureModeRule
+from promptsight.middleware.token_budget import TokenBudgetMiddleware
 from promptsight.spec import PromptSpec
 
 
@@ -125,7 +129,11 @@ def _parse_vars_arg(raw_vars: Optional[str]) -> Dict[str, Any]:
 
 
 def _cmd_lint(args: argparse.Namespace) -> int:
-    scan_result = scan_paths(args.paths)
+    start_hint = Path(args.paths[0]) if args.paths else Path.cwd()
+    cfg = load_config(start_hint if start_hint.exists() else Path.cwd())
+    effective_strict = bool(args.strict or cfg.strict)
+
+    scan_result = scan_paths(args.paths, exclude_patterns=cfg.exclude)
     color = _use_color(args.no_color)
 
     issues_payload: List[Dict[str, Any]] = []
@@ -147,6 +155,13 @@ def _cmd_lint(args: argparse.Namespace) -> int:
         )
 
     for target in scan_result.targets:
+        if cfg.max_tokens is not None:
+            target.builder.use_validator(TokenBudgetMiddleware(max_tokens=cfg.max_tokens))
+        if cfg.require_failure_mode:
+            target.builder.use_validator(MissingFailureModeRule(strict=effective_strict))
+        if cfg.require_injection_guard:
+            target.builder.use_validator(PromptInjectionGuardMiddleware(strict=effective_strict))
+
         found = target.builder.validate(strict=False)
         for issue in found:
             if issue.severity == IssueSeverity.ERROR:
@@ -166,7 +181,7 @@ def _cmd_lint(args: argparse.Namespace) -> int:
                 }
             )
 
-    failed = error_count > 0 or (args.strict and warning_count > 0)
+    failed = error_count > 0 or (effective_strict and warning_count > 0)
 
     if args.format == "json":
         print(
@@ -176,7 +191,7 @@ def _cmd_lint(args: argparse.Namespace) -> int:
                     "prompts_found": len(scan_result.targets),
                     "errors": error_count,
                     "warnings": warning_count,
-                    "strict": args.strict,
+                    "strict": effective_strict,
                     "passed": not failed,
                     "issues": issues_payload,
                 },
@@ -322,6 +337,29 @@ def _cmd_eval_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def _emit_generated_spec(
+    generated: Any,
+    *,
+    fmt: str,
+    name: Optional[str],
+    output: Optional[str],
+    label: str,
+) -> None:
+    if fmt == "markdown":
+        output_text = generated.to_markdown()
+    else:
+        spec: PromptSpec = generated.to_builder().to_spec(name=name)
+        output_text = spec.to_json() if fmt == "json" else spec.to_yaml()
+
+    if output:
+        out_path = Path(output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(output_text, encoding="utf-8")
+        print(f"{label} saved to {out_path}")
+    else:
+        print(output_text)
+
+
 def _cmd_generate(args: argparse.Namespace) -> int:
     llm = _resolve_chain_target(
         None,
@@ -333,21 +371,44 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         llm=llm,
         additional_context=args.context,
     )
+    _emit_generated_spec(
+        generated,
+        fmt=args.format,
+        name=args.name,
+        output=args.output,
+        label="Generated prompt",
+    )
+    return 0
 
-    if args.format == "markdown":
-        output_text = generated.to_markdown()
-    else:
-        spec: PromptSpec = generated.to_builder().to_spec(name=args.name)
-        output_text = spec.to_json() if args.format == "json" else spec.to_yaml()
 
+def _cmd_refine(args: argparse.Namespace) -> int:
+    builder = _load_builder(args.prompt)
+    llm = _resolve_chain_target(
+        None,
+        chain_spec=args.chain,
+        model_spec=args.model,
+    )
+    refined = refine_prompt(builder, llm=llm, additional_context=args.context)
+    out_target = args.prompt if args.in_place else args.output
+    _emit_generated_spec(
+        refined,
+        fmt=args.format,
+        name=args.name or Path(args.prompt).stem,
+        output=out_target,
+        label="Refined prompt",
+    )
+    return 0
+
+
+def _cmd_schema(args: argparse.Namespace) -> int:
+    rendered = json.dumps(PromptSpec.json_schema(), indent=2)
     if args.output:
         out_path = Path(args.output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(output_text, encoding="utf-8")
-        print(f"Generated prompt saved to {out_path}")
+        out_path.write_text(rendered + "\n", encoding="utf-8")
+        print(f"PromptSpec JSON Schema written to {out_path}")
     else:
-        print(output_text)
-
+        print(rendered)
     return 0
 
 
@@ -507,6 +568,40 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gen_parser.add_argument("-o", "--output", help="Write generated prompt to file.")
     gen_parser.set_defaults(func=_cmd_generate)
+
+    # 5. refine
+    refine_parser = subparsers.add_parser(
+        "refine",
+        help="Analyze an existing prompt spec and refactor/harden it with an LLM (§16).",
+    )
+    refine_parser.add_argument("prompt", help="Path to existing PromptSpec (.yaml/.json).")
+    refine_parser.add_argument(
+        "--chain", help="Dotted Python LLM or zero-arg factory ('module:get_llm')."
+    )
+    refine_parser.add_argument("--model", help="LangChain model identifier (e.g. 'openai:gpt-4o').")
+    refine_parser.add_argument("--context", help="Extra guidance or domain rules.")
+    refine_parser.add_argument("--name", help="Optional PromptSpec name.")
+    refine_parser.add_argument(
+        "--format",
+        choices=["yaml", "json", "markdown"],
+        default="yaml",
+        help="Output format (default: yaml).",
+    )
+    refine_parser.add_argument("-o", "--output", help="Write refined prompt to file.")
+    refine_parser.add_argument(
+        "--in-place",
+        action="store_true",
+        help="Overwrite the input prompt file with the refined specification.",
+    )
+    refine_parser.set_defaults(func=_cmd_refine)
+
+    # 6. schema
+    schema_parser = subparsers.add_parser(
+        "schema",
+        help="Export JSON Schema for PromptSpec files (enables IDE YAML autocomplete).",
+    )
+    schema_parser.add_argument("-o", "--output", help="Write JSON Schema to file.")
+    schema_parser.set_defaults(func=_cmd_schema)
 
     return parser
 

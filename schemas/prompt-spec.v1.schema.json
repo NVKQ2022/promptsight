@@ -1,0 +1,217 @@
+{
+  "$defs": {
+    "ContextBlockSpec": {
+      "description": "Declarative specification for an authoritative context block.",
+      "properties": {
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "tag": {
+          "default": "context",
+          "title": "Tag",
+          "type": "string"
+        },
+        "treat_as_data": {
+          "default": true,
+          "title": "Treat As Data",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "title": "ContextBlockSpec",
+      "type": "object"
+    },
+    "ExampleSpec": {
+      "description": "Declarative specification for a few-shot demonstration example.",
+      "properties": {
+        "input": {
+          "title": "Input"
+        },
+        "output": {
+          "title": "Output"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "input",
+        "output"
+      ],
+      "title": "ExampleSpec",
+      "type": "object"
+    }
+  },
+  "description": "Declarative specification for a complete production prompt.\n\nAdheres to the canonical 8-section prompt engineering architecture.",
+  "properties": {
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Name"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "role": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Role"
+    },
+    "goal": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Goal"
+    },
+    "context": {
+      "items": {
+        "$ref": "#/$defs/ContextBlockSpec"
+      },
+      "title": "Context",
+      "type": "array"
+    },
+    "inputs": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Inputs",
+      "type": "object"
+    },
+    "tasks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tasks",
+      "type": "array"
+    },
+    "constraints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "output_format": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Format"
+    },
+    "output_schema": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Schema"
+    },
+    "schema_mode": {
+      "default": "full",
+      "enum": [
+        "full",
+        "concise",
+        "tools_only"
+      ],
+      "title": "Schema Mode",
+      "type": "string"
+    },
+    "examples": {
+      "items": {
+        "$ref": "#/$defs/ExampleSpec"
+      },
+      "title": "Examples",
+      "type": "array"
+    },
+    "verifications": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Verifications",
+      "type": "array"
+    },
+    "user_template": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "User Template"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    }
+  },
+  "title": "PromptSpec",
+  "type": "object"
+}

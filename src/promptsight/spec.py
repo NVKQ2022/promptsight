@@ -188,6 +188,11 @@ class PromptSpec(BaseModel):
         return cls.model_validate_json(content)
 
     @classmethod
+    def json_schema(cls) -> Dict[str, Any]:
+        """Return JSON Schema for declarative PromptSpec files (IDE autocomplete & validation)."""
+        return cls.model_json_schema()
+
+    @classmethod
     def load(cls, path: Union[str, Path]) -> PromptSpec:
         """Load and parse PromptSpec from a file path (.yaml, .yml, or .json)."""
         p = Path(path)

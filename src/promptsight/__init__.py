@@ -19,6 +19,7 @@ from promptsight.compilers import (
     PromptCompiler,
     RawTextCompiler,
 )
+from promptsight.config import PromptsightConfig, load_config
 from promptsight.eval import (
     DEFAULT_EDGE_CASE_CATEGORIES,
     AsyncGoldenSetRunner,
@@ -39,6 +40,7 @@ from promptsight.meta import (
     AIPromptGenerator,
     GeneratedPromptSpec,
     generate_prompt_from_task,
+    refine_prompt,
 )
 from promptsight.middleware import (
     AntiPatternValidator,
@@ -165,5 +167,9 @@ __all__ = [
     # Meta-Prompting & AI Prompt Generation (§20)
     "AIPromptGenerator",
     "generate_prompt_from_task",
+    "refine_prompt",
     "GeneratedPromptSpec",
+    # Project Config
+    "PromptsightConfig",
+    "load_config",
 ]

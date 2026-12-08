@@ -83,6 +83,50 @@ class AIPromptGenerator:
             chain.invoke({"user_task": user_task, "additional_context_block": ctx_block}),
         )
 
+    def refine(
+        self,
+        prompt_source: Any,
+        *,
+        additional_context: Optional[str] = None,
+    ) -> GeneratedPromptSpec:
+        """Refactor and harden an existing PromptBuilder or PromptSpec based on lint findings (§16)."""
+        from promptsight.builder import PromptBuilder
+        from promptsight.middleware.rules import MissingFailureModeRule
+        from promptsight.spec import PromptSpec
+
+        if isinstance(prompt_source, PromptSpec):
+            builder = prompt_source.to_builder()
+            spec_yaml = prompt_source.to_yaml()
+        elif isinstance(prompt_source, PromptBuilder):
+            builder = prompt_source
+            spec_yaml = builder.to_yaml()
+        else:
+            raise TypeError(f"Expected PromptBuilder or PromptSpec, got {type(prompt_source)}")
+
+        issues = list(builder.validate(strict=False))
+        issues.extend(MissingFailureModeRule().evaluate(builder.sections))
+        issues_summary = (
+            "\n".join(f"- [{i.code}] {i}" for i in issues)
+            if issues
+            else "- No critical lint issues detected; harden clarity, grounding, and edge-case rules."
+        )
+
+        context_parts = [
+            "Refactor and upgrade this draft prompt specification so every detected issue is fixed.",
+            f"Original Draft YAML:\n{spec_yaml}",
+            f"Detected Quality Gate Issues:\n{issues_summary}",
+        ]
+        if additional_context:
+            context_parts.append(f"Extra User Requirements:\n{additional_context}")
+
+        task_goal = (
+            builder.sections.goal or "; ".join(builder.sections.tasks) or "Refine draft prompt"
+        )
+        return self.generate(
+            user_task=f"Refactor and harden this prompt while preserving its core objective: {task_goal}",
+            additional_context="\n\n".join(context_parts),
+        )
+
 
 def generate_prompt_from_task(
     user_task: str,
@@ -102,3 +146,14 @@ def generate_prompt_from_task(
     """
     generator = AIPromptGenerator(llm=llm)
     return generator.generate(user_task=user_task, additional_context=additional_context)
+
+
+def refine_prompt(
+    prompt_source: Any,
+    llm: Any,
+    *,
+    additional_context: Optional[str] = None,
+) -> GeneratedPromptSpec:
+    """Convenience function: upgrade a PromptBuilder or PromptSpec using an LLM (§16)."""
+    generator = AIPromptGenerator(llm=llm)
+    return generator.refine(prompt_source=prompt_source, additional_context=additional_context)

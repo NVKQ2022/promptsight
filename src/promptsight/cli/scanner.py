@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import fnmatch
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -261,7 +262,33 @@ def _iter_files(root: Path) -> List[Path]:
     return collected
 
 
-def scan_paths(paths: Sequence[str | Path]) -> ScanResult:
+def _is_excluded(file_path: Path, root: Path, patterns: Sequence[str]) -> bool:
+    if not patterns:
+        return False
+
+    candidates = [file_path.name, file_path.as_posix()]
+    for base in (root, Path.cwd()):
+        try:
+            candidates.append(file_path.resolve().relative_to(base.resolve()).as_posix())
+        except ValueError:
+            pass
+
+    for pat in patterns:
+        norm = pat.rstrip("/")
+        for cand in candidates:
+            if fnmatch.fnmatch(cand, pat):
+                return True
+            if norm.endswith("/**"):
+                prefix = norm[:-3]
+                if cand == prefix or cand.startswith(f"{prefix}/") or f"/{prefix}/" in cand:
+                    return True
+    return False
+
+
+def scan_paths(
+    paths: Sequence[str | Path],
+    exclude_patterns: Sequence[str] = (),
+) -> ScanResult:
     """Discover and parse PromptSight prompt specs and Python builders from paths."""
     result = ScanResult()
     seen: set[Path] = set()
@@ -274,10 +301,15 @@ def scan_paths(paths: Sequence[str | Path]) -> ScanResult:
 
         if p.is_file():
             file_entries = [(p, True)]
+            scan_root = p.parent
         else:
             file_entries = [(f, False) for f in _iter_files(p)]
+            scan_root = p
 
         for file_path, explicit in file_entries:
+            if not explicit and _is_excluded(file_path, scan_root, exclude_patterns):
+                continue
+
             resolved = file_path.resolve()
             if resolved in seen:
                 continue
