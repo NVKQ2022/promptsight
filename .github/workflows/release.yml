@@ -22,12 +22,13 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: uv pip install --system -e ".[dev]"
-      - name: Run Ruff checks
+      - name: Run Ruff & Mypy checks
         run: |
           ruff check src tests examples benchmarks
           ruff format --check src tests examples benchmarks
-      - name: Run pytest
-        run: pytest -v
+          mypy src/promptsight
+      - name: Run pytest with coverage
+        run: pytest -v --cov=promptsight --cov-fail-under=80
       - name: Run CLI lint smoke check
         run: promptsight lint src examples --strict --no-color
 

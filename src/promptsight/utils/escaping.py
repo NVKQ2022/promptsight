@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import re
-from typing import Container, Optional
+from typing import Iterable, Optional
 
 
 def escape_fstring_braces(
     text: str,
-    allowed_variables: Optional[Container[str]] = None,
+    allowed_variables: Optional[Iterable[str]] = None,
 ) -> str:
     """Escapes curly braces in a template string so LangChain does not crash on syntax like regex or JSON.
 

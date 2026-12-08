@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
-from langchain_core.output_parsers import PydanticOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-
+from promptsight._compat import require_langchain_parsers, require_langchain_prompts
 from promptsight.meta.models import GeneratedPromptSpec
 from promptsight.meta.prompts import META_PROMPT_SYSTEM, META_PROMPT_USER_TEMPLATE
 
@@ -18,6 +16,9 @@ class AIPromptGenerator:
     """Uses a LangChain LLM to design production-quality prompts from raw user tasks."""
 
     def __init__(self, llm: Any) -> None:
+        _, PydanticOutputParser, _ = require_langchain_parsers()
+        ChatPromptTemplate, _ = require_langchain_prompts()
+
         self.llm = llm
         self.parser = PydanticOutputParser(pydantic_object=GeneratedPromptSpec)
 
@@ -50,6 +51,7 @@ class AIPromptGenerator:
         # Strategy 1: Use native structured output if supported
         if hasattr(self.llm, "with_structured_output"):
             try:
+                ChatPromptTemplate, _ = require_langchain_prompts()
                 # Omit parser format_instructions when using structured output
                 clean_prompt = ChatPromptTemplate.from_messages(
                     [
@@ -76,7 +78,10 @@ class AIPromptGenerator:
 
         # Strategy 2: Prompt + PydanticOutputParser
         chain = self.prompt_template | self.llm | self.parser
-        return chain.invoke({"user_task": user_task, "additional_context_block": ctx_block})
+        return cast(
+            GeneratedPromptSpec,
+            chain.invoke({"user_task": user_task, "additional_context_block": ctx_block}),
+        )
 
 
 def generate_prompt_from_task(

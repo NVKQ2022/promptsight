@@ -2,22 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Protocol, Type, Union, runtime_checkable
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    Optional,
+    Protocol,
+    Type,
+    Union,
+    cast,
+    runtime_checkable,
+)
 
 from pydantic import BaseModel
 
-try:
-    from langchain_core.output_parsers import (
-        JsonOutputParser,
-        PydanticOutputParser,
-        StrOutputParser,
-    )
+if TYPE_CHECKING:
     from langchain_core.prompts import ChatPromptTemplate
     from langchain_core.runnables import RunnableSequence
-except ImportError as e:  # pragma: no cover
-    raise ImportError(
-        "langchain-core is required to build chains. Install with: pip install langchain-core"
-    ) from e
+
+from promptsight._compat import require_langchain_parsers
 
 
 @runtime_checkable
@@ -49,7 +52,7 @@ class StructuredChainStrategy:
                 "Use 'pydantic' or 'json' mode instead."
             )
         structured_llm = llm.with_structured_output(schema)
-        return prompt | structured_llm
+        return cast("RunnableSequence", prompt | structured_llm)
 
 
 class PydanticChainStrategy:
@@ -63,8 +66,9 @@ class PydanticChainStrategy:
     ) -> RunnableSequence:
         if schema is None:
             raise ValueError("PydanticChainStrategy requires a Pydantic schema class.")
+        _, PydanticOutputParser, _ = require_langchain_parsers()
         parser = PydanticOutputParser(pydantic_object=schema)
-        return prompt | llm | parser
+        return cast("RunnableSequence", prompt | llm | parser)
 
 
 class JsonChainStrategy:
@@ -76,8 +80,9 @@ class JsonChainStrategy:
         llm: Any,
         schema: Optional[Type[BaseModel]] = None,
     ) -> RunnableSequence:
+        JsonOutputParser, _, _ = require_langchain_parsers()
         parser = JsonOutputParser(pydantic_object=schema) if schema else JsonOutputParser()
-        return prompt | llm | parser
+        return cast("RunnableSequence", prompt | llm | parser)
 
 
 class RawChainStrategy:
@@ -89,7 +94,8 @@ class RawChainStrategy:
         llm: Any,
         schema: Optional[Type[BaseModel]] = None,
     ) -> RunnableSequence:
-        return prompt | llm | StrOutputParser()
+        _, _, StrOutputParser = require_langchain_parsers()
+        return cast("RunnableSequence", prompt | llm | StrOutputParser())
 
 
 class ChainStrategyRegistry:

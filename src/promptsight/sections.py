@@ -7,6 +7,8 @@ from typing import Any, Dict, List, Optional, Type
 
 from pydantic import BaseModel
 
+from promptsight.schemas import SchemaMode
+
 
 @dataclass
 class Example:
@@ -38,7 +40,7 @@ class PromptSections:
     tasks: List[str] = field(default_factory=list)
     constraints: List[str] = field(default_factory=list)
     output_schema: Optional[Type[BaseModel]] = None
-    schema_mode: str = "full"  # "full" | "concise" | "tools_only"
+    schema_mode: SchemaMode = "full"
     output_format_text: Optional[str] = None
     examples: List[Example] = field(default_factory=list)
     example_selector: Optional[Any] = None

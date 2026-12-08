@@ -4,19 +4,17 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
-from typing import Any, List, Literal, Optional, Type, Union
+from typing import TYPE_CHECKING, Any, Callable, List, Literal, Optional, Type, Union, cast
 
 from pydantic import BaseModel
 
-try:
-    from langchain_core.prompts import (
-        ChatPromptTemplate,
-        FewShotChatMessagePromptTemplate,
-    )
+if TYPE_CHECKING:
+    from langchain_core.prompts import ChatPromptTemplate
     from langchain_core.runnables import RunnableSequence
-except ImportError as e:  # pragma: no cover
-    raise ImportError("langchain-core is required. Install with: pip install langchain-core") from e
 
+    from promptsight.spec import PromptSpec
+
+from promptsight._compat import require_langchain_prompts
 from promptsight.chain import ChainStrategy, build_chain
 from promptsight.compilers.anthropic import AnthropicCompiler, AnthropicPayload
 from promptsight.compilers.openai import OpenAICompiler, OpenAIMessage
@@ -175,10 +173,11 @@ class PromptBuilder:
         if is_transformer(transformer):
             self._transformers.append(transformer)  # type: ignore[arg-type]
         elif callable(transformer):
+            fn: Callable[[PromptSections], Any] = transformer
 
             class _FunctionTransformer:
                 def transform(self, s: PromptSections) -> PromptSections:
-                    res = transformer(s)
+                    res = fn(s)
                     return res if isinstance(res, PromptSections) else s
 
             self._transformers.append(_FunctionTransformer())
@@ -193,10 +192,11 @@ class PromptBuilder:
         if is_validator(validator):
             self._validators.append(validator)  # type: ignore[arg-type]
         elif callable(validator):
+            fn: Callable[[PromptSections], Any] = validator
 
             class _FunctionValidator:
                 def validate(self, s: PromptSections) -> List[ValidationIssue]:
-                    res = validator(s)
+                    res = fn(s)
                     return res if isinstance(res, list) else []
 
             self._validators.append(_FunctionValidator())
@@ -276,6 +276,8 @@ class PromptBuilder:
         template_format: str = "f-string",
     ) -> ChatPromptTemplate:
         """Compile the prompt into a LangChain ChatPromptTemplate."""
+        lc_chat_prompt_cls, lc_few_shot_cls = require_langchain_prompts()
+
         # 1. Validate
         self.validate(strict=strict)
 
@@ -288,7 +290,7 @@ class PromptBuilder:
 
         # 4. Handle Few-Shot examples (Static or Dynamic)
         if with_few_shot:
-            default_example_prompt = ChatPromptTemplate.from_messages(
+            default_example_prompt = lc_chat_prompt_cls.from_messages(
                 [("human", "{input}"), ("ai", "{output}")]
             )
             ex_prompt = self._custom_example_prompt or default_example_prompt
@@ -296,7 +298,7 @@ class PromptBuilder:
             if sections.example_selector is not None:
                 from promptsight.few_shot import ensure_base_example_selector
 
-                few_shot = FewShotChatMessagePromptTemplate(
+                few_shot = lc_few_shot_cls(
                     example_selector=ensure_base_example_selector(sections.example_selector),
                     example_prompt=ex_prompt,
                 )
@@ -305,7 +307,7 @@ class PromptBuilder:
                 examples_payload = [
                     {"input": ex.input_text, "output": ex.output_text} for ex in sections.examples
                 ]
-                few_shot = FewShotChatMessagePromptTemplate(
+                few_shot = lc_few_shot_cls(
                     examples=examples_payload,
                     example_prompt=ex_prompt,
                 )
@@ -315,7 +317,10 @@ class PromptBuilder:
         human_content = self.renderer.render_user(sections, self._user_template)
         messages.append(("human", human_content))
 
-        return ChatPromptTemplate.from_messages(messages, template_format=template_format)
+        return cast(
+            "ChatPromptTemplate",
+            lc_chat_prompt_cls.from_messages(messages, template_format=template_format),
+        )
 
     def to_chain(
         self,
@@ -471,10 +476,21 @@ class PromptBuilder:
     # Prompt-as-Code: YAML and JSON Serialization (Phase 2)
     # -------------------------------------------------------------------------
 
+    @staticmethod
+    def _is_existing_file(path_or_content: Union[str, Path]) -> bool:
+        if isinstance(path_or_content, Path):
+            return path_or_content.is_file()
+        if "\n" not in path_or_content and len(path_or_content) < 255:
+            try:
+                return Path(path_or_content).is_file()
+            except OSError:
+                return False
+        return False
+
     @classmethod
     def from_spec(
         cls,
-        spec: Any,
+        spec: "PromptSpec",
         schema: Optional[Type[BaseModel]] = None,
         *,
         strict: bool = False,
@@ -507,20 +523,7 @@ class PromptBuilder:
         """
         from promptsight.spec import PromptSpec
 
-        is_file = False
-        if isinstance(path_or_content, Path):
-            is_file = path_or_content.is_file()
-        elif (
-            isinstance(path_or_content, str)
-            and "\n" not in path_or_content
-            and len(path_or_content) < 255
-        ):
-            try:
-                is_file = Path(path_or_content).is_file()
-            except OSError:
-                is_file = False
-
-        if is_file:
+        if cls._is_existing_file(path_or_content):
             spec = PromptSpec.load(path_or_content)
         else:
             spec = PromptSpec.from_yaml(str(path_or_content))
@@ -544,20 +547,7 @@ class PromptBuilder:
         """
         from promptsight.spec import PromptSpec
 
-        is_file = False
-        if isinstance(path_or_content, Path):
-            is_file = path_or_content.is_file()
-        elif (
-            isinstance(path_or_content, str)
-            and "\n" not in path_or_content
-            and len(path_or_content) < 255
-        ):
-            try:
-                is_file = Path(path_or_content).is_file()
-            except OSError:
-                is_file = False
-
-        if is_file:
+        if cls._is_existing_file(path_or_content):
             spec = PromptSpec.load(path_or_content)
         else:
             spec = PromptSpec.from_json(str(path_or_content))
@@ -570,7 +560,7 @@ class PromptBuilder:
         description: Optional[str] = None,
         version: str = "1.0",
         metadata: Optional[dict[str, Any]] = None,
-    ) -> Any:
+    ) -> "PromptSpec":
         """Export current builder configuration into a declarative PromptSpec."""
         from promptsight.spec import PromptSpec
 

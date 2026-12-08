@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Tuple, cast
 
-from langchain_core.output_parsers import PydanticOutputParser
-from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
+if TYPE_CHECKING:
+    from langchain_core.prompts import ChatPromptTemplate
+
+from promptsight._compat import require_langchain_parsers, require_langchain_prompts
 from promptsight.builder import PromptBuilder
 from promptsight.eval.evaluators import Evaluator
 from promptsight.eval.models import GoldenTestCase
@@ -57,6 +59,7 @@ class LLMJudgeEvaluator(Evaluator):
         min_score: float = 0.7,
         extra_criteria: Optional[List[str]] = None,
     ) -> None:
+        _, PydanticOutputParser, _ = require_langchain_parsers()
         self.llm = llm
         self.min_score = min_score
         self.extra_criteria = extra_criteria or []
@@ -104,6 +107,7 @@ class LLMJudgeEvaluator(Evaluator):
                 logger.info("Structured output unavailable on judge LLM (%s); using parser.", exc)
 
         # Fallback: parser chain (escape format instructions strictly with allowed_variables=set())
+        ChatPromptTemplate, _ = require_langchain_prompts()
         from promptsight.utils.escaping import escape_fstring_braces
 
         escaped_instructions = escape_fstring_braces(
@@ -114,7 +118,7 @@ class LLMJudgeEvaluator(Evaluator):
             [("system", sys_msg), ("human", self.builder.render_user())]
         )
         chain = fallback_prompt | self.llm | self.parser
-        return chain.invoke(vars_payload)
+        return cast(LLMJudgeVerdict, chain.invoke(vars_payload))
 
     def evaluate(
         self, case: GoldenTestCase, actual_output: Any

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Protocol, runtime_checkable
+from typing import Any, Dict, List, Protocol, cast, runtime_checkable
 
 from pydantic import BaseModel
 
@@ -38,7 +38,7 @@ class ExampleSelectorAdapter(BaseExampleSelector):
         return None
 
     def select_examples(self, input_variables: Dict[str, Any]) -> List[dict]:
-        return self.selector.select_examples(input_variables)
+        return cast(List[dict], self.selector.select_examples(input_variables))
 
 
 def ensure_base_example_selector(selector: Any) -> BaseExampleSelector:
