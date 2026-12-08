@@ -12,7 +12,14 @@ from promptsight.eval.models import (
     GoldenSetReport,
     GoldenTestCase,
 )
-from promptsight.eval.runner import GoldenSetRunner
+from promptsight.eval.pricing import (
+    MODEL_PRICING,
+    ModelPricing,
+    TokenUsage,
+    calculate_cost,
+    resolve_model_pricing,
+)
+from promptsight.eval.runner import AsyncGoldenSetRunner, GoldenSetRunner
 
 __all__ = [
     "GoldenTestCase",
@@ -24,4 +31,10 @@ __all__ = [
     "FieldMatchEvaluator",
     "CustomFunctionEvaluator",
     "GoldenSetRunner",
+    "AsyncGoldenSetRunner",
+    "ModelPricing",
+    "TokenUsage",
+    "MODEL_PRICING",
+    "calculate_cost",
+    "resolve_model_pricing",
 ]

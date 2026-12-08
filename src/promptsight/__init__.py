@@ -20,10 +20,13 @@ from promptsight.compilers import (
     RawTextCompiler,
 )
 from promptsight.eval import (
+    AsyncGoldenSetRunner,
     GoldenSet,
     GoldenSetReport,
     GoldenSetRunner,
     GoldenTestCase,
+    ModelPricing,
+    TokenUsage,
 )
 from promptsight.few_shot import ExampleSelector, StaticExampleSelector
 from promptsight.meta import (
@@ -113,11 +116,14 @@ __all__ = [
     "AnthropicCompiler",
     "AnthropicPayload",
     "RawTextCompiler",
-    # Evaluation (Challenge 4)
+    # Evaluation (Challenge 4 & Phase 4 Async/Cost)
     "GoldenSetRunner",
+    "AsyncGoldenSetRunner",
     "GoldenSet",
     "GoldenTestCase",
     "GoldenSetReport",
+    "ModelPricing",
+    "TokenUsage",
     # Meta-Prompting & AI Prompt Generation (§20)
     "AIPromptGenerator",
     "generate_prompt_from_task",

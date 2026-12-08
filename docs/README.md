@@ -30,7 +30,8 @@ docs/
 ├── few-shot/                 # Static and dynamic few-shot example selection
 │   └── dynamic-selectors.md  # Dynamic vectorstore-backed example selection
 ├── evaluation/               # Golden Set evaluation and regression testing
-│   └── regression-runner.md  # GoldenSetRunner, metrics, and CI/CD reporting
+│   ├── regression-runner.md  # GoldenSetRunner, metrics, and CI/CD reporting
+│   └── async-and-costs.md    # AsyncGoldenSetRunner, concurrency, token/cost ledger & HTML reports
 └── meta/                     # AI Prompt Engineering agent
     └── ai-prompt-generator.md# LLM-driven prompt generation from task description
 ```
@@ -53,3 +54,4 @@ docs/
 | **Token Optimization** | [`renderers/overview.md`](renderers/overview.md) | `tools_only` and `concise` modes saving ~60% prompt tokens |
 | **Dynamic Few-Shot** | [`few-shot/dynamic-selectors.md`](few-shot/dynamic-selectors.md) | Using LangChain's `BaseExampleSelector` for semantic search |
 | **Regression Testing** | [`evaluation/regression-runner.md`](evaluation/regression-runner.md) | Automated Golden Set benchmarking (§17) with Markdown reports |
+| **Async & Cost Ledger** | [`evaluation/async-and-costs.md`](evaluation/async-and-costs.md) | Concurrent async evaluation, token/USD tracking, and HTML artifacts |

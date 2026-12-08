@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import importlib
 import inspect
 import json
@@ -257,28 +258,29 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         strategy=args.strategy,
     )
 
-    runner = GoldenSetRunner(chain=chain, golden_set=golden_set)
-    report = runner.run()
+    runner = GoldenSetRunner(
+        chain=chain,
+        golden_set=golden_set,
+        model=args.model,
+        max_concurrency=args.concurrency,
+    )
+    if args.concurrency > 1:
+        report = asyncio.run(runner.arun(max_concurrency=args.concurrency))
+    else:
+        report = runner.run()
 
     if args.report_md:
         md_path = Path(args.report_md)
         md_path.parent.mkdir(parents=True, exist_ok=True)
-        md_path.write_text(report.summary(), encoding="utf-8")
+        md_path.write_text(report.to_markdown(), encoding="utf-8")
+
+    if args.report_html:
+        html_path = Path(args.report_html)
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(report.to_html(), encoding="utf-8")
 
     if args.format == "json":
-        print(
-            json.dumps(
-                {
-                    "name": report.name,
-                    "total_cases": report.total_cases,
-                    "passed_cases": report.passed_cases,
-                    "failed_cases": report.failed_cases,
-                    "pass_rate": report.pass_rate,
-                    "avg_latency_ms": report.avg_latency_ms,
-                },
-                indent=2,
-            )
-        )
+        print(report.to_json())
     else:
         print(report.summary())
 
@@ -411,7 +413,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=1.0,
         help="Minimum required pass rate in [0.0, 1.0] (default: 1.0).",
     )
+    eval_parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="Concurrent async worker limit (>1 uses AsyncGoldenSetRunner).",
+    )
     eval_parser.add_argument("--report-md", help="Save Markdown evaluation summary to file.")
+    eval_parser.add_argument("--report-html", help="Save self-contained HTML report to file.")
     eval_parser.add_argument(
         "--format", choices=["text", "json"], default="text", help="Output format."
     )

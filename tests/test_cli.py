@@ -298,8 +298,9 @@ verifications:
         encoding="utf-8",
     )
     report_md = tmp_path / "report.md"
+    report_html = tmp_path / "report.html"
 
-    # Evaluate with min-pass-rate 0.5 -> passes (1/2 = 0.5)
+    # Evaluate with concurrency=2, min-pass-rate 0.5 -> passes (1/2 = 0.5)
     rc_pass = main(
         [
             "eval",
@@ -309,16 +310,22 @@ verifications:
             str(dataset_file),
             "--chain",
             "mock_cli_targets:build_eval_chain",
+            "--concurrency",
+            "2",
             "--min-pass-rate",
             "0.5",
             "--report-md",
             str(report_md),
+            "--report-html",
+            str(report_html),
         ]
     )
     _ = capsys.readouterr()
     assert rc_pass == 0
     assert report_md.exists()
+    assert report_html.exists()
     assert "Golden Set Evaluation Report" in report_md.read_text(encoding="utf-8")
+    assert "<!DOCTYPE html>" in report_html.read_text(encoding="utf-8")
 
     # Evaluate with min-pass-rate 1.0 -> fails (exit 1)
     rc_fail = main(
