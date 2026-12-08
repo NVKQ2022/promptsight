@@ -42,6 +42,7 @@ uv add promptsight
 
 Comprehensive guides and architectural references are available in the [`docs/`](docs/) directory:
 
+- 📘 **[How to Use PromptSight (Start Here — Complete End-to-End Guide)](docs/how-to-use.md)**
 - 🏛️ **[System Architecture & SOLID Design](docs/architecture/overview.md)**
 - 📋 **[PromptBuilder API Reference](docs/core/builder.md)**
 - 📄 **[Prompt-as-Code (YAML/JSON Specifications)](docs/core/spec.md)**

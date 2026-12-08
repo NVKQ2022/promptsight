@@ -8,6 +8,7 @@ Welcome to the **PromptSight** documentation. PromptSight is a production-grade,
 
 ```text
 docs/
+├── how-to-use.md             # Complete end-to-end user guide (install -> build -> lint -> compile -> eval)
 ├── architecture/             # Architectural principles, SOLID design, and design decisions
 │   └── overview.md           # System architecture, protocol layers, and SOLID compliance
 ├── core/                     # Core API and prompt data model
@@ -46,6 +47,7 @@ docs/
 
 | Topic | Document | Description |
 |---|---|---|
+| **How to Use (Start Here)** | [`how-to-use.md`](how-to-use.md) | Step-by-step tutorial from installation to CI regression testing |
 | **Architecture** | [`architecture/overview.md`](architecture/overview.md) | How SOLID principles are implemented across PromptSight |
 | **Builder Guide** | [`core/builder.md`](core/builder.md) | Step-by-step guide to constructing prompts with `PromptBuilder` |
 | **Prompt-as-Code** | [`core/spec.md`](core/spec.md) | Declarative YAML/JSON prompt specifications and GitOps |

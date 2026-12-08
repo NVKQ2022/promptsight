@@ -43,6 +43,7 @@ markdown_extensions:
 
 nav:
   - Home: README.md
+  - How to Use (Guide): how-to-use.md
   - Architecture:
       - Overview & SOLID Design: architecture/overview.md
       - Prompt Engineering Specification: spec.md
