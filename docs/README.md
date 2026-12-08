@@ -36,6 +36,8 @@ docs/
 │   └── async-and-costs.md    # AsyncGoldenSetRunner, concurrency, token/cost ledger & HTML reports
 └── meta/                     # AI Prompt Engineering agent
     └── ai-prompt-generator.md# LLM-driven prompt generation from task description
+├── benchmarks/               # Reproducible offline performance & token benchmarks
+│   └── results.md            # Schema compression, caching, async throughput metrics
 ```
 
 ---
@@ -59,3 +61,4 @@ docs/
 | **Dynamic Few-Shot** | [`few-shot/dynamic-selectors.md`](few-shot/dynamic-selectors.md) | Using LangChain's `BaseExampleSelector` for semantic search |
 | **Regression Testing** | [`evaluation/regression-runner.md`](evaluation/regression-runner.md) | Automated Golden Set benchmarking (§17) with Markdown reports |
 | **Async & Cost Ledger** | [`evaluation/async-and-costs.md`](evaluation/async-and-costs.md) | Concurrent async evaluation, token/USD tracking, and HTML artifacts |
+| **Empirical Benchmarks** | [`benchmarks/results.md`](benchmarks/results.md) | Measured token savings (58%-71%), caching ratio, and 9.18x async speedup |

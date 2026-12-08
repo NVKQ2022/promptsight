@@ -21,9 +21,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run Ruff check
-        run: uvx ruff check src tests
+        run: uvx ruff check src tests examples benchmarks
       - name: Run Ruff format check
-        run: uvx ruff format --check src tests
+        run: uvx ruff format --check src tests examples benchmarks
 
   test:
     name: Test (Python ${{ matrix.python-version }})
@@ -46,3 +46,10 @@ jobs:
         run: uv pip install --system -e ".[dev]"
       - name: Run pytest
         run: pytest -v
+      - name: CLI & Benchmark smoke checks
+        run: |
+          promptsight --version
+          promptsight lint src examples --strict --no-color
+          python benchmarks/run_benchmark.py > /dev/null
+      - name: Build distribution package
+        run: uv build

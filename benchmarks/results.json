@@ -1,0 +1,47 @@
+{
+  "schema_modes": {
+    "full_tokens": 1251,
+    "concise_tokens": 522,
+    "tools_only_tokens": 358,
+    "concise_savings_pct": 58.3,
+    "tools_only_savings_pct": 71.4
+  },
+  "anthropic_caching": {
+    "system_tokens": 1251,
+    "few_shot_tokens": 55,
+    "dynamic_user_tokens": 16,
+    "cacheable_prefix_pct": 98.8
+  },
+  "quality_gate": {
+    "naive_issues_detected": 5,
+    "naive_issue_codes": [
+      "DECORATIVE_ROLE",
+      "VAGUE_VERB",
+      "VAGUE_VERB",
+      "MISSING_OUTPUT_FORMAT",
+      "MISSING_VERIFICATION"
+    ],
+    "raw_langchain_json_brace_crash": true,
+    "promptsight_preset_issues": {
+      "extraction": 0,
+      "classification": 0,
+      "rag": 0,
+      "agent_reasoner": 0
+    },
+    "promptsight_fstring_safe": true
+  },
+  "determinism": {
+    "runs": 20,
+    "unique_sha256_hashes": 1,
+    "deterministic": true
+  },
+  "async_eval": {
+    "cases": 20,
+    "simulated_io_ms": 20,
+    "sync_wall_ms": 414.0,
+    "async_wall_ms": 45.1,
+    "speedup_x": 9.18,
+    "sync_pass_rate": 1.0,
+    "async_pass_rate": 1.0
+  }
+}

@@ -1,24 +1,26 @@
 # ✍️ PromptSight
 
-> **Production-grade, opinionated prompt engineering framework built on top of LangChain.**
+> **The type-safe prompt compiler, linter, and evaluation harness for production LLMs.**
 
+[![CI](https://github.com/NVKQ2022/promptsight/actions/workflows/ci.yml/badge.svg)](https://github.com/NVKQ2022/promptsight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![LangChain](https://img.shields.io/badge/LangChain-core-green.svg)](https://github.com/langchain-ai/langchain)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-`promptsight` turns prompt engineering principles into code. Instead of writing brittle natural language strings, developers declare structured prompts with a fluent **Builder + Middleware** pattern that compiles into production-ready LangChain `ChatPromptTemplate` and LCEL runnable sequences.
+`promptsight` turns prompt engineering principles into testable, version-controlled code. Write structured prompts using a fluent Python API or declarative YAML specs, catch anti-patterns and prompt-injection risks in your terminal/pre-commit hooks, and compile directly to OpenAI, Anthropic (with prompt caching), LangChain LCEL, or local LLMs.
 
 ---
 
 ## ✨ Key Features
 
-- **🏛️ Opinionated Prompt Architecture**: Follows standard sections: Role & Goal, Delimited Context, Runtime Inputs, Decomposed Tasks, Explicit Constraints, Deterministic Output Schema, and Self-Check Verification.
-- **📄 Prompt-as-Code (YAML / JSON)**: Version-control prompts in Git as declarative YAML/JSON specifications; load and restore with full validation via `PromptBuilder.from_yaml()` and `.to_yaml()`.
-- **🌐 Zero Lock-In Multi-Provider Compilers**: Directly export to OpenAI / LiteLLM message lists (`.to_messages()`), Anthropic Claude with Prompt Caching (`.to_anthropic()`), LangChain LCEL (`.build()`), or raw text (`.to_raw()`).
-- **🔌 Builder + Middleware Hybrid**: Compose prompts with a clean fluent API, while attaching modular middleware for anti-pattern validation, grounding, and XML delimiters.
-- **🛡️ Built-in Anti-Pattern Detection**: Catches vague verbs (*"handle"*, *"process"*), decorative roles, ungrounded speculation, missing schemas, and negative-only constraints at compile time.
-- **⚡ LangChain Native**: Directly outputs `ChatPromptTemplate` (f-string safe) and binds to any LangChain LLM via LCEL (`to_chain()` supporting `structured`, `pydantic`, `json`, or `raw` modes).
-- **🎯 First-Class Presets**: Out-of-the-box, hardened presets for **Structured Data Extraction** and **Classification**.
+- **🏛️ Opinionated Prompt Architecture**: Canonical sections for Role & Goal, Delimited Context, Runtime Inputs, Decomposed Tasks, Explicit Constraints, Deterministic Output Schema, and Self-Check Verification.
+- **📄 Prompt-as-Code (YAML / JSON)**: Version-control prompts in Git as declarative YAML/JSON specifications; load and restore with strict validation via `PromptBuilder.from_yaml()` and `.to_yaml()`.
+- **🌐 Zero Lock-In Multi-Provider Compilers**: Export directly to OpenAI / LiteLLM messages (`.to_messages()`), Anthropic Claude with Prompt Caching (`.to_anthropic()`), LangChain LCEL (`.build()`), or raw text (`.to_raw()`).
+- **💻 Developer CLI & Pre-Commit Hook**: Lint YAML specs and Python `PromptBuilder()` chains via safe AST scanning (`promptsight lint --strict`), compile prompts (`promptsight compile`), run benchmarks (`promptsight eval`), or generate prompts (`promptsight generate`).
+- **⚡ High-Throughput Async Eval & Cost Ledger**: Concurrent `AsyncGoldenSetRunner` with bounded semaphore concurrency, token/USD cost estimation, and Markdown/HTML/JSON CI reports.
+- **🛡️ Production Guardrail Middlewares**: Built-in `AntiPatternValidator`, `TokenBudgetMiddleware`, `PromptInjectionGuardMiddleware`, `ModelAdapterMiddleware` (`claude`, `openai`, `o1`/`o3`/`r1`), and `StrictGroundingMiddleware`.
+- **🎯 Battle-Tested Presets**: Pre-engineered presets for **Structured Extraction**, **Classification**, **Grounded RAG Q&A**, **Tool-Calling Agent Reasoner**, and **Data Cleansing**.
 
 ---
 
@@ -44,14 +46,16 @@ Comprehensive guides and architectural references are available in the [`docs/`]
 - 📋 **[PromptBuilder API Reference](docs/core/builder.md)**
 - 📄 **[Prompt-as-Code (YAML/JSON Specifications)](docs/core/spec.md)**
 - 🌐 **[Multi-Provider Compilers & Prompt Caching](docs/compilers/multi-provider.md)**
+- 💻 **[CLI & Pre-Commit Quality Gate](docs/cli/overview.md)**
 - 🤖 **[AI Prompt Generator (Meta-Prompting)](docs/meta/ai-prompt-generator.md)**
 - 📐 **[PromptSections AST & Specification Standard](docs/core/sections.md)**
-- 🛡️ **[Middleware & Anti-Pattern Quality Gate](docs/middleware/overview.md)**
+- 🛡️ **[Middleware & Production Guardrails](docs/middleware/production-guardrails.md)**
 - ⚡ **[Renderers & Dual-Schema Token Optimization](docs/renderers/overview.md)**
 - 🧩 **[Chain Strategies & LCEL Bridge](docs/chains/strategies.md)**
-- 🎯 **[Use Case Presets: Extraction](docs/presets/extraction.md) & [Classification](docs/presets/classification.md)**
+- 🎯 **[Presets: Extraction](docs/presets/extraction.md), [Classification](docs/presets/classification.md), & [RAG / Agent / Cleansing](docs/presets/rag-agent-cleansing.md)**
 - 🔍 **[Dynamic Few-Shot Selectors](docs/few-shot/dynamic-selectors.md)**
-- 📊 **[Golden Set Regression Testing](docs/evaluation/regression-runner.md)**
+- 📊 **[Async Evaluation & Cost Ledger](docs/evaluation/async-and-costs.md)**
+- 📈 **[Empirical Benchmarks](docs/benchmarks/results.md)**
 
 ---
 
@@ -206,6 +210,11 @@ prompt = classification_builder.build()
 # result -> DefaultClassificationResult(category='account_access', reasoning=..., evidence_span=...)
 ```
 
+### Additional Production Presets
+- **Grounded RAG Q&A**: `create_rag_prompt()` with strict citations and insufficient-context refusal ([docs](docs/presets/rag-agent-cleansing.md))
+- **Tool-Calling Agent Reasoner**: `create_agent_reasoner_prompt()` enforcing catalog constraints and argument grounding ([docs](docs/presets/rag-agent-cleansing.md))
+- **Data Cleansing & Schema Repair**: `create_data_cleansing_prompt()` normalizing noisy records ([docs](docs/presets/rag-agent-cleansing.md))
+
 ---
 
 ## 🔌 Middleware System
@@ -305,6 +314,44 @@ report = runner.run()
 print(report.summary())
 # -> Pass Rate, Latency, and individual case breakdown
 ```
+
+---
+
+## 💻 CLI & Pre-Commit Quality Gate
+
+Run static checks, multi-provider compiles, Golden Set benchmarks, and AI prompt generation from your terminal:
+
+```bash
+# Lint YAML prompt specs and Python PromptBuilder chains (safe AST analysis)
+promptsight lint prompts/ --strict
+
+# Compile YAML spec directly to Anthropic with Prompt Caching breakpoints
+promptsight compile prompts/extractor.yaml --target anthropic --cache-system
+
+# Run async Golden Set evaluation with Markdown + HTML CI artifacts
+promptsight eval --prompt prompts/extractor.yaml --dataset golden.json --concurrency 8 --report-html report.html
+```
+
+Or add to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/NVKQ2022/promptsight
+    rev: v0.1.0
+    hooks:
+      - id: promptsight-lint-strict
+```
+
+---
+
+## 📈 Empirical Benchmarks ([Reproduce](benchmarks/run_benchmark.py))
+
+| Metric | Result | Reference |
+|---|---|---|
+| Schema token reduction (`concise` vs `full`) | **58.3% fewer tokens** (`522` vs `1,251`) | [Benchmark Report](docs/benchmarks/results.md) |
+| Schema token reduction (`tools_only` vs `full`) | **71.4% fewer tokens** (`358` vs `1,251`) | [Benchmark Report](docs/benchmarks/results.md) |
+| Anthropic Prompt Caching prefix ratio | **98.8% cacheable** | [Benchmark Report](docs/benchmarks/results.md) |
+| `AsyncGoldenSetRunner` throughput (`max_concurrency=10`) | **9.18x speedup** (`45.1 ms` vs `414.0 ms`) | [Benchmark Report](docs/benchmarks/results.md) |
 
 ---
 

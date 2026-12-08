@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Multi-Provider Compilers (Phase 1)**: `OpenAICompiler`, `AnthropicCompiler` (with Prompt Caching `cache_control` breakpoints), and `RawTextCompiler`, exposed via `.to_messages()`, `.to_anthropic()`, `.to_raw()`, `.to_openai_tool()`, and `.to_anthropic_tool()`.
+- **Prompt-as-Code Specs (Phase 2)**: Declarative `PromptSpec`, `ContextBlockSpec`, and `ExampleSpec` with `PromptBuilder.from_yaml()`, `.from_json()`, `.to_yaml()`, `.to_json()`, and strict load-time validation.
+- **CLI & Pre-Commit Quality Gate (Phase 3)**: Standalone `promptsight` CLI (`lint` with safe Python AST scanning, `compile`, `eval`, `generate`) and `.pre-commit-hooks.yaml` definitions (`promptsight-lint`, `promptsight-lint-strict`).
+- **Async Evaluation & Cost Ledger (Phase 4)**: `AsyncGoldenSetRunner` / `.arun()` with bounded semaphore concurrency, `ModelPricing` / `TokenUsage` tracking, and self-contained HTML (`to_html()`), Markdown (`to_markdown()`), and JSON (`to_json()`) reports.
+- **Production Guardrails & Expanded Presets (Phase 5)**: `TokenBudgetMiddleware`, `PromptInjectionGuardMiddleware`, `ModelAdapterMiddleware` (`claude`, `openai`, `reasoning`), plus `create_rag_prompt()`, `create_agent_reasoner_prompt()`, and `create_data_cleansing_prompt()`.
+- **Docs Site, Benchmarks & Release Automation (Phase 6)**: MkDocs Material site (`mkdocs.yml`), GitHub Pages deploy workflow, PyPI Trusted Publishing (OIDC) release workflow, and reproducible benchmark suite (`benchmarks/run_benchmark.py`).
 - Determinism and snapshot test suite (`tests/test_snapshot.py`) ensuring bit-for-bit reproducible prompt generation.
 - Explicit middleware pipeline methods: `use_transformer()` and `use_validator()` on `PromptBuilder`.
 - Direct prompt rendering helper methods `render_system()` and `render_user()` on `PromptBuilder`.

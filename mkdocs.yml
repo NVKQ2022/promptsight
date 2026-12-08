@@ -1,0 +1,70 @@
+site_name: PromptSight
+site_description: Type-safe prompt compiler, linter, and evaluation harness for production LLMs
+repo_url: https://github.com/NVKQ2022/promptsight
+repo_name: NVKQ2022/promptsight
+docs_dir: docs
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+
+nav:
+  - Home: README.md
+  - Architecture:
+      - Overview & SOLID Design: architecture/overview.md
+      - Prompt Engineering Specification: spec.md
+  - Core Guide:
+      - PromptBuilder API: core/builder.md
+      - PromptSections AST: core/sections.md
+      - Prompt-as-Code (YAML / JSON): core/spec.md
+  - Multi-Provider & CLI:
+      - Multi-Provider Compilers: compilers/multi-provider.md
+      - CLI & Pre-Commit Quality Gate: cli/overview.md
+      - Chain Strategies (LCEL): chains/strategies.md
+  - Middlewares & Guardrails:
+      - Overview & Quality Gate: middleware/overview.md
+      - Production Guardrails: middleware/production-guardrails.md
+      - Renderers & Token Optimization: renderers/overview.md
+  - Presets & Examples:
+      - Structured Extraction: presets/extraction.md
+      - Intent Classification: presets/classification.md
+      - RAG, Agent & Data Cleansing: presets/rag-agent-cleansing.md
+      - Dynamic Few-Shot Selectors: few-shot/dynamic-selectors.md
+  - Evaluation & Meta-Prompting:
+      - Golden Set Runner: evaluation/regression-runner.md
+      - Async Eval & Cost Ledger: evaluation/async-and-costs.md
+      - AI Prompt Generator (§20): meta/ai-prompt-generator.md
+      - Empirical Benchmarks: benchmarks/results.md

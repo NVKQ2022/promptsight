@@ -36,3 +36,6 @@ env/
 # Environment & Secrets
 .env
 .env.*
+
+# Documentation site build output
+site/
